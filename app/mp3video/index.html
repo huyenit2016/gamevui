@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tạo video từ nhạc MP3 – Chạy trên trình duyệt</title>
+<meta name="description" content="Biến file MP3 thành video có hình động theo nhạc (thanh phổ, phổ tròn, sóng, ảnh nảy theo bass) để đăng TikTok, Reels, YouTube. Xử lý 100% trên trình duyệt, file không được tải lên đâu.">
+<meta name="author" content="Huyen"><meta name="copyright" content="© 2026 Huyen. Bảo lưu mọi quyền.">
+<meta name="theme-color" content="#0b0c10">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">♪</span><div><b>Tạo video từ nhạc</b><small>MP3 → MP4 · xử lý trên máy bạn</small></div></div>
+  <a class="back" href="../../index.html#/tool/mp3video">‹ Về OmniHub</a>
+</header>
+
+<main class="wrap">
+  <aside class="panel">
+    <!-- 1. Đầu vào -->
+    <section class="card">
+      <h2>1 · Nhạc & ảnh</h2>
+      <label class="drop" id="dropAudio" tabindex="0">
+        <input type="file" id="fAudio" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
+        <span class="dt" id="audioName">Kéo thả file MP3 vào đây, hoặc bấm để chọn</span>
+        <small>Bắt buộc · MP3/WAV/OGG/M4A (trình duyệt hỗ trợ giải mã)</small>
+      </label>
+      <div class="grid2">
+        <label class="drop small" id="dropCover" tabindex="0">
+          <input type="file" id="fCover" accept="image/*" hidden>
+          <span class="dt" id="coverName">Ảnh nền / bìa</span>
+          <small>Tuỳ chọn</small>
+        </label>
+        <label class="drop small" id="dropLyrics" tabindex="0">
+          <input type="file" id="fLyrics" accept=".lrc,.srt,text/plain" hidden>
+          <span class="dt" id="lyricsName">Lời .lrc / .srt</span>
+          <small>Tuỳ chọn</small>
+        </label>
+      </div>
+      <div class="field"><span>Tiêu đề</span><input id="title" maxlength="80" placeholder="Tên bài hát"></div>
+      <div class="field"><span>Nghệ sĩ</span><input id="artist" maxlength="80" placeholder="Tên nghệ sĩ"></div>
+      <p class="hint" id="autoHint"></p>
+    </section>
+
+    <!-- 2. Khung hình -->
+    <section class="card">
+      <h2>2 · Khung hình</h2>
+      <div class="seg" id="aspectSeg">
+        <button data-v="16:9" class="on">16:9<small>YouTube</small></button>
+        <button data-v="9:16">9:16<small>TikTok/Reels</small></button>
+        <button data-v="1:1">1:1<small>Vuông</small></button>
+      </div>
+      <label class="field"><span>Độ phân giải</span>
+        <select id="quality"><option value="1080" selected>1080p (chất lượng cao)</option><option value="720">720p (xuất nhanh hơn)</option></select>
+      </label>
+    </section>
+
+    <!-- 3. Hiệu ứng -->
+    <section class="card">
+      <h2>3 · Hiệu ứng</h2>
+      <label class="field"><span>Kiểu hiển thị</span>
+        <select id="effect">
+          <option value="bars">Thanh phổ dưới đáy</option>
+          <option value="circular">Phổ tròn quanh ảnh bìa</option>
+          <option value="wave">Đường sóng</option>
+          <option value="bounce">Ảnh bìa nảy theo bass</option>
+        </select>
+      </label>
+      <div class="grid2">
+        <label class="field"><span>Màu chính</span><input type="color" id="color" value="#ff2e63"></label>
+        <label class="field"><span>Font tiêu đề</span>
+          <select id="font">
+            <option value="sans">Không chân</option>
+            <option value="serif">Có chân</option>
+            <option value="display">Đậm nổi bật</option>
+            <option value="mono">Đơn cách</option>
+          </select>
+        </label>
+      </div>
+      <label class="range"><span>Mờ nền <b id="blurV">30</b></span><input type="range" id="blur" min="0" max="100" value="30"></label>
+      <label class="range"><span>Lớp tối <b id="dimV">45</b></span><input type="range" id="dim" min="0" max="100" value="45"></label>
+      <div class="checks">
+        <label><input type="checkbox" id="showProgress" checked> Thanh tiến độ</label>
+        <label><input type="checkbox" id="showTimer" checked> Đồng hồ thời gian</label>
+      </div>
+    </section>
+
+    <!-- 4. Xuất -->
+    <section class="card">
+      <h2>4 · Xuất video</h2>
+      <button class="btn pri" id="btnExport" disabled>Xuất video</button>
+      <div class="progress" id="progBox" hidden>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="pinfo"><span id="progText">0%</span><span id="progEta"></span></div>
+        <button class="btn ghost" id="btnCancel">Hủy</button>
+      </div>
+      <a class="btn ok" id="btnDownload" hidden download>Tải video về</a>
+      <p class="warn" id="fallbackWarn" hidden></p>
+      <p class="status" id="status"></p>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="frame" id="frame">
+      <canvas id="preview" aria-label="Xem trước video"></canvas>
+      <div class="empty" id="empty">Chọn file MP3 để xem trước</div>
+    </div>
+    <div class="transport">
+      <button class="btn round" id="btnPlay" disabled aria-label="Phát / tạm dừng">▶</button>
+      <input type="range" id="seek" min="0" max="0" step="0.01" value="0" disabled aria-label="Tua">
+      <span class="time" id="timeTxt">0:00 / 0:00</span>
+    </div>
+    <audio id="audio" preload="auto"></audio>
+    <p class="note">Mọi xử lý diễn ra trên máy bạn: file không được tải lên máy chủ. Bản xem trước chạy thời gian thực; xuất file chạy nhanh hơn thời gian thực khi trình duyệt hỗ trợ WebCodecs.</p>
+  </section>
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
