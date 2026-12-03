@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lofi Studio · huyenit</title>
+<meta name="description" content="Tạo video lofi / study / sleep: ảnh nền của bạn + mưa động trong cửa sổ, tia chớp và tiếng sấm, đồng hồ đếm ngược, nhạc lặp liền mạch. Xuất MP4 ngay trên trình duyệt, miễn phí, không tải file lên máy chủ.">
+<meta property="og:title" content="Lofi Studio · huyenit">
+<meta property="og:description" content="Tạo video lofi có mưa, chớp, đồng hồ đếm ngược ngay trên trình duyệt.">
+<meta property="og:image" content="img/rainy_night_developer.webp">
+<meta name="theme-color" content="#090B16">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="home" href="../../" title="Về OmniHub" aria-label="Về OmniHub">‹</a>
+  <div class="brand"><span class="neon">huyenit</span><span class="sub">LOFI STUDIO</span></div>
+  <span class="badge">Miễn phí · chạy trên trình duyệt · file không rời khỏi máy bạn</span>
+</header>
+
+<main class="grid">
+  <!-- Cột trái: thiết lập -->
+  <section class="panel left">
+    <nav class="tabs" role="tablist">
+      <button data-tab="scene" class="on" role="tab">Ảnh nền</button>
+      <button data-tab="fx" role="tab">Hiệu ứng</button>
+      <button data-tab="audio" role="tab">Âm thanh</button>
+      <button data-tab="text" role="tab">Chữ</button>
+    </nav>
+    <div class="tabbody" id="tab-scene"></div>
+    <div class="tabbody" id="tab-fx" hidden></div>
+    <div class="tabbody" id="tab-audio" hidden></div>
+    <div class="tabbody" id="tab-text" hidden></div>
+  </section>
+
+  <!-- Giữa: xem trước -->
+  <section class="panel center">
+    <div class="stagewrap" id="stagewrap">
+      <canvas id="pv" width="960" height="540" aria-label="Khung xem trước"></canvas>
+      <div class="drawhint" id="drawhint" hidden>Kéo chuột quanh khung cửa sổ · Esc để huỷ</div>
+      <div class="drop" id="drop" hidden>Thả ảnh nền vào đây</div>
+    </div>
+    <div class="transport">
+      <button id="play" class="btn primary round" aria-label="Phát">▶</button>
+      <span id="tcur" class="mono">00:00</span>
+      <input id="seek" type="range" min="0" max="120" step="0.1" value="0" aria-label="Tua">
+      <span id="tdur" class="mono">02:00</span>
+    </div>
+    <p class="note" id="pvnote">Khung trên là xem trước. Video xuất ra được vẽ lại từng khung, cùng hiệu ứng và âm thanh.</p>
+  </section>
+
+  <!-- Cột phải: xuất -->
+  <section class="panel right">
+    <h3>Mẫu nhanh</h3>
+    <div class="chips" id="tpls"></div>
+    <h3>Khung hình</h3>
+    <div class="chips" id="fmts"></div>
+    <h3>Thời lượng</h3>
+    <div class="chips" id="durs"></div>
+    <label class="row"><span>Tuỳ chỉnh (mm:ss)</span><input id="dcustom" class="field mono" value="02:00" inputmode="numeric"></label>
+    <p class="warn" id="durwarn" hidden></p>
+    <button id="export" class="btn primary big">⬇ Xuất video MP4</button>
+    <div id="prog" hidden>
+      <div class="bar"><i id="pbar"></i></div>
+      <div class="row small"><span id="ptext">0%</span><button id="cancel" class="btn ghost">Huỷ</button></div>
+    </div>
+    <div id="result" hidden>
+      <video id="rvideo" controls playsinline></video>
+      <a id="rdl" class="btn cyan big" download>Tải video về máy</a>
+      <p class="small" id="rinfo"></p>
+    </div>
+    <p class="note">Nên dùng Chrome hoặc Edge trên máy tính. Video ngắn (≤ 5 phút) xuất nhanh nhất; tối đa 10 phút. Giữ tab mở trong lúc xuất.</p>
+  </section>
+</main>
+
+<input type="file" id="fimg" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="fmus" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

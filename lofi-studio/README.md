@@ -95,3 +95,9 @@ file ≈ 2 GB/giờ (~4,5 Mbps). Xem thử 10 s 640×360 ≈ 8 s.
 - Chưa có đăng nhập nhiều người dùng (bảng `users` có sẵn, mặc định 1 người dùng cục bộ). Hàng đợi chạy 1 job một lúc, trong tiến trình API.
 - Chưa render bằng GPU (NVENC) và chưa thử 4K/3 giờ thật (chỉ thử tới 10 phút 1080p).
 - Nhạc: chỉ dùng nhạc bạn sở hữu / miễn phí bản quyền / có giấy phép. Vòng nhạc demo do thuật toán tạo, không bản quyền.
+
+## Bản chạy trên trình duyệt (GitHub Pages, miễn phí)
+
+Có bản rút gọn chạy hoàn toàn trên trình duyệt ở `app/lofistudio/` trong site OmniHub
+(`https://huyenit2016.github.io/gamevui/app/lofistudio/`): ảnh nền bạn tải lên, cùng bộ hiệu ứng, đồng hồ, logo,
+nhạc + tiếng môi trường, xuất MP4 tới 10 phút bằng WebCodecs. Không cần máy chủ; video dài hơn 10 phút hoặc 4K nên dùng bản FastAPI + FFmpeg ở đây.

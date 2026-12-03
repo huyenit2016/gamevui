@@ -102,3 +102,7 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 - [x] 5–16 người + bot, 6 vai, đủ pha đêm/bình minh/hội đồng/bỏ phiếu/thợ săn, Sói thì thầm, ghi chú nghi ngờ
 - [ ] Chưa thử với Firebase thật / nhiều điện thoại thật
 - [ ] Có thể thêm: âm thanh, bot biết "nói" trong chat, chế độ luyện một mình
+
+## 🌧️ Lofi Studio (app/lofistudio, chạy trên trình duyệt)
+- [x] Ảnh nền người dùng tải lên (lưu IndexedDB), vẽ vùng cửa sổ, 10 hiệu ứng hạt + 4 ánh sáng (chớp kèm sấm khớp lịch), đồng hồ đếm ngược, logo huyenit, tiêu đề, nhạc lặp crossfade + tiếng mưa/gió/sóng/lò sưởi tổng hợp, EQ/reverb/compressor, xuất MP4 tới 10 phút bằng WebCodecs (dự phòng MediaRecorder).
+- [ ] Tạo ảnh nền bằng AI (để sau theo yêu cầu chủ), ghi thẳng ra đĩa (File System Access) để vượt 10 phút, âm thanh AAC khi trình duyệt có bộ mã hoá (headless chỉ có Opus), thử trên Chrome/điện thoại thật.

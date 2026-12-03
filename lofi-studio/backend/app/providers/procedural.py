@@ -43,7 +43,8 @@ def _glow(base: Image.Image, draw_fn, radius: int, crisp: bool = True):
         base.alpha_composite(layer)
 
 
-def render_scene(scene: str, width: int, height: int, seed: int, sign: bool = False) -> tuple[Image.Image, dict]:
+def render_scene(scene: str, width: int, height: int, seed: int, sign: bool = False, static_weather: bool = True) -> tuple[Image.Image, dict]:
+    """static_weather=False: không vẽ mưa/tuyết tĩnh vào ảnh (dùng khi video tự thêm mưa/tuyết động)."""
     rng = random.Random(seed)
     weather, (sky_top, sky_bot), view = SCENE_LOOK.get(scene, SCENE_LOOK["rainy_night_developer"])
     W, H = width, height
@@ -118,11 +119,11 @@ def render_scene(scene: str, width: int, height: int, seed: int, sign: bool = Fa
             d.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=(255, 244, 214, 255))
 
     # Thời tiết tĩnh (hiệu ứng động được thêm lúc render)
-    if weather == "rain":
+    if static_weather and weather == "rain":
         for _ in range(int(160 * (ww * wh) / (1000 * 700))):
             x, y = rng.uniform(wx0, wx1), rng.uniform(wy0, wy1)
             d.line([(x, y), (x - 3 * s, y + 22 * s)], fill=(170, 190, 255, 70), width=max(1, int(1.5 * s)))
-    elif weather == "snow":
+    elif static_weather and weather == "snow":
         for _ in range(120):
             x, y = rng.uniform(wx0, wx1), rng.uniform(wy0, wy1)
             r = rng.uniform(1.5, 3.5) * s
