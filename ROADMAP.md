@@ -106,3 +106,7 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 ## 🌧️ Lofi Studio (app/lofistudio, chạy trên trình duyệt)
 - [x] Ảnh nền người dùng tải lên (lưu IndexedDB), vẽ vùng cửa sổ, 10 hiệu ứng hạt + 4 ánh sáng (chớp kèm sấm khớp lịch), đồng hồ đếm ngược, logo huyenit, tiêu đề, nhạc lặp crossfade + tiếng mưa/gió/sóng/lò sưởi tổng hợp, EQ/reverb/compressor, xuất MP4 tới 10 phút bằng WebCodecs (dự phòng MediaRecorder).
 - [ ] Tạo ảnh nền bằng AI (để sau theo yêu cầu chủ), ghi thẳng ra đĩa (File System Access) để vượt 10 phút, âm thanh AAC khi trình duyệt có bộ mã hoá (headless chỉ có Opus), thử trên Chrome/điện thoại thật.
+
+## ✂️ Tách video (app/videosplit, chạy trên trình duyệt)
+- [x] Điền số giây cho từng đoạn, chia mỗi N giây / K phần đều, bắt đầu từ giây X, đoạn cuối lấy phần còn lại; chế độ Nhanh (sao chép, không mất chất lượng) và Mã hoá lại; tải từng đoạn, ZIP, hoặc lưu thẳng vào thư mục.
+- [ ] Nhập mốc theo thời gian (mm:ss) thay vì số giây, đoạn không liền nhau/chồng nhau, tách theo chương/cảnh tự động, hiện ảnh thu nhỏ từng đoạn, thử trên file nhiều GB/HEVC/Safari/Firefox.
