@@ -124,6 +124,7 @@ export function buildWorld(scene, Q) {
   const W = { colliders: [], seats: [], tables: [], movers: [], steam: null, lamps: [], anchors: {} };
   scene.background = new THREE.Color('#0b1020');
   scene.fog = new THREE.Fog('#0b1020', 14, 38);
+  W.farMats = []; W.sky = makeSky(scene);
 
   // ---- mặt đất
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 6.8), new THREE.MeshStandardMaterial({ map: pavers(), roughness: 0.85 }));
@@ -187,13 +188,13 @@ export function buildWorld(scene, Q) {
   // nhà cao tầng xa phía sau (bóng tối + cửa sổ sáng)
   for (let i = 0; i < 9; i++) {
     const h = 9 + rnd() * 12, w = 4 + rnd() * 3;
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: windowsTex(100 + i * 37), fog: true, color: '#9aa4b8' }));
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: windowsTex(100 + i * 37), fog: true, color: '#9aa4b8' })); W.farMats.push(b.material);
     b.position.set(-22 + i * 5.5, h / 2, -12 - rnd() * 4); scene.add(b);
   }
   // dãy nhà bên kia đường
   for (let i = 0; i < 8; i++) {
     const h = 5 + rnd() * 4;
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(5.6, h), new THREE.MeshBasicMaterial({ map: windowsTex(900 + i * 11), color: '#7c8698' }));
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(5.6, h), new THREE.MeshBasicMaterial({ map: windowsTex(900 + i * 11), color: '#7c8698' })); W.farMats.push(b.material);
     b.position.set(-21 + i * 6, h / 2, 14); b.rotation.y = Math.PI; scene.add(b);
   }
 
@@ -327,10 +328,19 @@ export function buildWorld(scene, Q) {
   }
 
   // ---- ánh sáng chung
-  scene.add(new THREE.HemisphereLight('#5b6c9c', '#2a1e18', 0.55));
+  const hemi = new THREE.HemisphereLight('#5b6c9c', '#2a1e18', 0.55); scene.add(hemi);
   const moon = new THREE.DirectionalLight('#8fa6ff', 0.5); moon.position.set(-8, 14, 10); scene.add(moon);
   // ánh sáng hắt từ phố (đèn xe, biển hiệu bên kia đường) để thấy rõ mặt nhân vật
   const street = new THREE.DirectionalLight('#ffd2a6', 0.9); street.position.set(2, 3, 12); scene.add(street);
+  // mặt trời chiều (đổ bóng dài lúc hoàng hôn)
+  const sun = new THREE.DirectionalLight('#ffd6a0', 0); sun.castShadow = Q.shadows;
+  sun.shadow.mapSize.set(Q.level >= 2 ? 2048 : 1024, Q.level >= 2 ? 2048 : 1024); sun.shadow.bias = -0.0006;
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12, near: 1, far: 90 });
+  sun.target.position.set(0, 0, 0); scene.add(sun, sun.target);
+  W.env = { hemi, moon, street, sun, sl, head: head.material, halo: halo.material, neon: neon.material, ng, door: door.material, win: win.material, winR: winR.material, shopIn: shopIn.material, lpl, ground: ground.material, road: road.material, inLight };
+  W.tarp = makeTarp(); W.tarp.visible = false; scene.add(W.tarp);
+  W.rainFx = makeRain(scene, Q);
+  W.wet = 0; W.lampOn = 1; W.flash = 0; W.flashT = 10;
   return W;
 }
 
@@ -390,5 +400,105 @@ export function updateWorld(W, dt, t) {
     m.o.position.x += m.dir * m.speed * dt;
     if (m.o.position.x > 26) m.o.position.x = -26; if (m.o.position.x < -26) m.o.position.x = 26;
   }
-  if (W.neon) W.neon.material.emissiveIntensity = 1.3 + (Math.sin(t * 13) > 0.97 ? -1.0 : 0) + Math.sin(t * 2) * 0.1;
+  if (W.neon) W.neon.material.emissiveIntensity = (1.3 + (Math.sin(t * 13) > 0.97 ? -1.0 : 0) + Math.sin(t * 2) * 0.1) * W.lampOn + 0.15;
+}
+
+// ---------------------------------------------------------------- trời, ngày đêm, mưa
+function makeSky(scene) {
+  const m = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color('#060a18') }, bot: { value: new THREE.Color('#1a2240') }, sunDir: { value: new THREE.Vector3(-1, 0.1, 0.3).normalize() }, sunCol: { value: new THREE.Color('#000000') } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 bot; uniform vec3 sunDir; uniform vec3 sunCol; varying vec3 vP; void main(){ float h = clamp(vP.y*1.6+0.15,0.0,1.0); vec3 c = mix(bot, top, pow(h,0.8)); float s = max(dot(normalize(vP), sunDir),0.0); c += sunCol*(pow(s,40.0)*1.5 + pow(s,4.0)*0.35); gl_FragColor = vec4(c,1.0); }',
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), m); sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
+  scene.background = null;
+  return sky;
+}
+function makeTarp() { // bạt sọc xanh trắng che khu bàn ghế
+  const g = new THREE.Group();
+  const tex = canvas(256, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f3f3ef' : '#2f6fb0'; x.fillRect(i * w / 8, 0, w / 8, h); } });
+  tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(4, 1);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 3.2, 8, 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide }));
+  cloth.rotation.x = -Math.PI / 2 + 0.1; cloth.position.set(1.6, 2.6, -0.15); cloth.castShadow = true; g.add(cloth);
+  const pm = mat('#9aa0a6', { metalness: 0.6, roughness: 0.4 });
+  [[-3.6, 1.35], [6.8, 1.35]].forEach(([x, z]) => cyl(g, 0.03, 0.03, 2.5, pm, x, 1.25, z, 8));
+  return g;
+}
+function makeRain(scene, Q) {
+  const N = [700, 1400, 2200][Q.level], pos = new Float32Array(N * 6), sp = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pos[i * 6] = (Math.random() - 0.5) * 30; pos[i * 6 + 1] = Math.random() * 10; pos[i * 6 + 2] = -3 + Math.random() * 15; sp[i] = 8 + Math.random() * 4; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#b9c7de', transparent: true, opacity: 0.5, depthWrite: false }));
+  lines.frustumCulled = false; lines.visible = false; scene.add(lines);
+  const SN = 90, ring = new THREE.InstancedMesh(new THREE.RingGeometry(0.03, 0.05, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d7e2f2', transparent: true, opacity: 0.45, depthWrite: false }), SN);
+  ring.frustumCulled = false; ring.visible = false; scene.add(ring);
+  const sp2 = Array.from({ length: SN }, () => ({ x: 0, z: 0, t: Math.random() }));
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  return {
+    update(dt, rain, cx, tarpOn) {
+      lines.visible = ring.visible = rain > 0.02;
+      if (!lines.visible) return;
+      const n = Math.floor(N * Math.min(1, rain * 1.1)), len = 0.35 + rain * 0.25, wind = 0.12;
+      for (let i = 0; i < n; i++) {
+        const o = i * 6; let y = pos[o + 1] - sp[i] * dt;
+        let x = pos[o] - wind * sp[i] * dt, z = pos[o + 2];
+        const under = tarpOn && x > -3.6 && x < 6.8 && z > -1.7 && z < 1.4 && y < 2.6;
+        if (y < 0 || under || z < -3.3 && y < 3.2 || Math.abs(x - cx) > 15) { y = 8 + Math.random() * 2; x = cx + (Math.random() - 0.5) * 30; z = -3 + Math.random() * 15; }
+        pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+        pos[o + 3] = x + wind * len; pos[o + 4] = y + len; pos[o + 5] = z;
+      }
+      geo.setDrawRange(0, n * 2); geo.attributes.position.needsUpdate = true;
+      lines.material.opacity = 0.25 + rain * 0.35;
+      const sn = Math.floor(SN * rain);
+      for (let i = 0; i < SN; i++) {
+        const s = sp2[i]; s.t += dt * 2.6;
+        if (s.t >= 1) { s.t = 0; s.x = cx + (Math.random() - 0.5) * 22; s.z = -2.8 + Math.random() * 12; if (tarpOn && s.x > -3.6 && s.x < 6.8 && s.z > -1.7 && s.z < 1.4) s.z = 2 + Math.random() * 8; }
+        const k = i < sn ? 0.4 + s.t * 1.6 : 0;
+        m4.compose(v.set(s.x, s.z > 2.7 ? -0.06 : 0.01, s.z), q, sc.set(k, 1, k)); ring.setMatrixAt(i, m4);
+      }
+      ring.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+const C = (h) => new THREE.Color(h);
+const SKY = { dayT: C('#5d9be0'), dayB: C('#d6e6f2'), duskT: C('#3a4c8c'), duskB: C('#ff9a5a'), nightT: C('#060a18'), nightB: C('#1a2240'), rainT: C('#3d4450'), rainB: C('#6f7884'), rainNT: C('#07090e'), rainNB: C('#151a22') };
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const tc = new THREE.Color(), bc = new THREE.Color(), t2 = new THREE.Color(), b2 = new THREE.Color();
+/** Đặt ánh sáng/trời theo giờ h (16–24) và cường độ mưa 0..1; dt để mặt đất ướt dần/khô dần. */
+export function setEnv(W, scene, h, rain, dt = 0) {
+  const E = W.env, day = smooth(18.6, 17.2, h), dusk = Math.max(0, 1 - Math.abs(h - 17.95) / 0.75) * (1 - rain * 0.8);
+  const on = smooth(17.55, 18.1, h); W.lampOn = on;
+  tc.copy(SKY.nightT).lerp(SKY.dayT, day).lerp(SKY.duskT, dusk * 0.7);
+  bc.copy(SKY.nightB).lerp(SKY.dayB, day).lerp(SKY.duskB, dusk);
+  t2.copy(SKY.rainNT).lerp(SKY.rainT, day); b2.copy(SKY.rainNB).lerp(SKY.rainB, day);
+  tc.lerp(t2, rain * 0.85); bc.lerp(b2, rain * 0.85);
+  if (W.flash > 0) { tc.lerp(C('#c9d4ff'), W.flash * 0.6); bc.lerp(C('#e6ecff'), W.flash * 0.6); }
+  const U = W.sky.material.uniforms; U.top.value.copy(tc); U.bot.value.copy(bc);
+  scene.fog.color.copy(bc); scene.fog.far = 38 - rain * 12; scene.fog.near = 14 - rain * 6;
+  // mặt trời: lặn ở hướng tây (−x) khoảng 18:05
+  const alt = Math.max(-0.05, (18.1 - h) * 0.22), sd = new THREE.Vector3(-Math.cos(alt), Math.sin(alt), 0.35).normalize();
+  U.sunDir.value.copy(sd); U.sunCol.value.set('#ffb070').multiplyScalar(smooth(18.35, 17.6, h) * (1 - rain));
+  E.sun.position.copy(sd).multiplyScalar(40); E.sun.intensity = smooth(18.15, 17.3, h) * 2.4 * (1 - rain * 0.85);
+  E.sun.color.set('#ffffff').lerp(C('#ff9a4a'), smooth(16.6, 17.9, h));
+  E.hemi.color.set('#5b6c9c').lerp(C('#bcd6ff'), day); E.hemi.groundColor.set('#2a1e18').lerp(C('#7a6a58'), day);
+  E.hemi.intensity = (0.55 + day * 0.65) * (1 - rain * 0.3) + W.flash * 2.5;
+  E.moon.intensity = (1 - day) * 0.5; E.street.intensity = 0.3 + (1 - day) * 0.6;
+  E.sl.intensity = 60 * on; E.head.emissiveIntensity = 0.2 + 3 * on; E.halo.opacity = 0.55 * on;
+  E.ng.intensity = 3 * on; E.lpl.intensity = 4 * on;
+  E.win.emissiveIntensity = 0.15 + 0.4 * on; E.winR.emissiveIntensity = 0.05 + 0.2 * on; E.shopIn.emissiveIntensity = 0.1 + 0.15 * on;
+  W.farMats.forEach((m) => m.color.set('#9aa4b8').lerp(C('#d5dce6'), day));
+  // mặt đất ướt: bóng loáng, tối màu, phản chiếu đèn
+  W.wet = Math.max(0, Math.min(1, W.wet + (rain > 0.1 ? dt * 0.12 * rain * 3 : -dt * 0.015)));
+  const wet = Math.max(W.wet, rain > 0.1 ? Math.min(rain, 0.3) : 0);
+  E.ground.roughness = 0.85 - wet * 0.6; E.ground.color.set('#ffffff').lerp(C('#80848c'), wet * 0.8);
+  E.road.roughness = 0.45 - wet * 0.37; E.road.color.set('#9aa0aa').lerp(C('#5a6070'), wet * 0.7); E.road.metalness = 0.15 + wet * 0.25;
+}
+/** Sét khi mưa to; trả về true khi vừa có tia sét (để phát tiếng sấm). */
+export function updateWeather(W, dt, rain, cx, tarpOn) {
+  W.rainFx.update(dt, rain, cx, tarpOn);
+  W.tarp.visible = tarpOn;
+  W.flash = Math.max(0, W.flash - dt * 3);
+  if (rain > 0.75) { W.flashT -= dt; if (W.flashT <= 0) { W.flashT = 9 + Math.random() * 14; W.flash = 1; return true; } }
+  return false;
 }

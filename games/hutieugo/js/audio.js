@@ -51,10 +51,10 @@ export function knock(n = 2) {
     const g2 = ctx.createGain(); env(g2, t, 0.001, 0.4, 0.03); s.connect(bp).connect(g2).connect(master); s.start(t);
   }
 }
-export function pour() {
+export function pour(vol = 1) {
   if (!ctx) return; const t = ctx.currentTime;
   const s = ctx.createBufferSource(); s.buffer = noiseBuf(1); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(700, t); bp.frequency.linearRampToValueAtTime(1500, t + 0.8); bp.Q.value = 1.2;
-  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25 * vol, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9 * Math.max(0.3, vol));
   s.connect(bp).connect(g).connect(master); s.start(t);
 }
 export function bubble() { // nước sôi khi trụng
@@ -70,3 +70,23 @@ export const happy = () => tones([523, 659, 784, 1046], 0.08);
 export const angry = () => tones([220, 185, 147], 0.12, 'sawtooth', 0.07, 0.2);
 export const click = () => tones([880], 0, 'sine', 0.06, 0.05);
 export const order = () => tones([784, 988], 0.09, 'sine', 0.1, 0.12);
+
+// ---------------------------------------------------------------- mưa + sấm
+let rainG = null;
+export function setRain(v) {
+  if (!ctx) return;
+  if (!rainG) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf(3); src.loop = true;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
+    rainG = ctx.createGain(); rainG.gain.value = 0; src.connect(hp).connect(lp).connect(rainG).connect(master); src.start();
+  }
+  rainG.gain.setTargetAtTime(v * 0.32, ctx.currentTime, 0.3);
+}
+export function thunder() {
+  if (!ctx) return; const t = ctx.currentTime + 0.4 + Math.random() * 1.2;
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf(4, true);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(80, t + 3.5);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.8);
+  s.connect(lp).connect(g).connect(master); s.start(t);
+}

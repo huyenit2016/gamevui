@@ -5,7 +5,7 @@ import { MENU, ING, UPGRADES, SAY, EXTRAS } from './data.js';
 import * as SFX from './audio.js';
 
 export const SAVE_KEY = 'hutieugo_v1';
-export const NIGHT_START = 18, NIGHT_END = 24, NIGHT_SEC = 360; // 6 giờ trong game = 6 phút thật
+export const NIGHT_START = 16, NIGHT_END = 24, NIGHT_SEC = 480; // ca bán 16:00 → 24:00 = 8 phút thật (chiều → hoàng hôn → đêm)
 const CUST_TYPES = ['student', 'student', 'office', 'office', 'rider', 'grandma', 'tourist', 'kid'];
 const TRAIT = { // kiên nhẫn ×, tiền boa ×, tốc độ đi
   student: [1.0, 0.8, 1.15], office: [0.8, 1.3, 1.25], rider: [0.7, 1.0, 1.35], grandma: [1.5, 0.9, 0.7], tourist: [1.2, 2.0, 1.0], kid: [0.9, 0.5, 1.1],
@@ -29,6 +29,7 @@ export class Game {
     this.carry = []; // tô đang bưng: {spec, mesh}
     this.running = false; this.time = NIGHT_START; this.spawnT = 3; this.knockT = 0; this.knockCD = 0;
     this.night = this.newNightStats();
+    this.rain = 0; this.weather = null; this.forceRain = null;
     this.applyUpgrades();
   }
   newNightStats() { return { served: 0, angry: 0, revenue: 0, tips: 0, cost: 0, repStart: this.S.rep, perfect: 0 }; }
@@ -43,6 +44,7 @@ export class Game {
 
   startNight() {
     this.time = NIGHT_START; this.spawnT = 2; this.running = true; this.night = this.newNightStats();
+    this.weather = planWeather(this.S.night); this.rainAnnounced = false;
     this.customers.forEach((c) => this.scene.remove(c.root)); this.customers = [];
     this.cashPiles.forEach((p) => this.scene.remove(p.mesh)); this.cashPiles = [];
     this.clearCarry();
@@ -57,10 +59,11 @@ export class Game {
   }
   spawnInterval() {
     const rep = this.S.rep, h = this.time;
-    const rush = h >= 19 && h < 21.5 ? 0.75 : h >= 22.5 ? 1.25 : 1; // giờ cao điểm 19h–21h30
+    const rush = h < 17.5 ? 1.35 : h >= 19 && h < 21.5 ? 0.75 : h >= 22.5 ? 1.25 : 1; // chiều vắng, cao điểm 19h–21h30
     let iv = 11 * rush / (0.45 + rep / 4);
     if (this.knockT > 0) iv *= 0.5;
-    if (this.S.up.lights) iv /= 1.2;
+    if (this.S.up.lights && h >= 18) iv /= 1.2;
+    iv *= 1 + this.rain * (this.S.up.tarp ? 0.3 : 0.9); // mưa: ít người ra đường
     return iv;
   }
 
@@ -124,7 +127,9 @@ export class Game {
     got.forEach((k) => { if (!want.has(k)) s -= 0.08; });
     const wantH = order.extra === 'nohanh' ? ['gia'] : order.extra === 'nogia' ? ['hanh'] : ['hanh', 'gia'];
     ['hanh', 'gia'].forEach((h) => { if (wantH.includes(h) !== spec.herbs.includes(h)) s -= 0.12; });
-    s -= (1 - (spec.q ?? 1)) * 0.3;
+    s -= (1 - (spec.q ?? 1)) * 0.3;          // độ chín sợi
+    s -= (1 - (spec.bq ?? 1)) * 0.25;        // lượng nước lèo
+    if (spec.drain === false) s -= 0.08;      // không xóc ráo → nước lạt
     return Math.max(0, Math.min(1, s));
   }
   deliver(c) {
@@ -154,6 +159,8 @@ export class Game {
     if (this.knockT > 0) this.knockT -= dt;
     if (this.running) {
       this.time += dt * (NIGHT_END - NIGHT_START) / NIGHT_SEC;
+      this.rain = this.forceRain != null ? this.forceRain : rainAt(this.weather, this.time);
+      if (this.rain > 0.15 && !this.rainAnnounced) { this.rainAnnounced = true; this.ui && this.ui.toast(this.S.up.tarp ? '🌧️ Trời đổ mưa! Bạt đã giăng – khách thích húp hủ tiếu nóng.' : '🌧️ Trời đổ mưa! Khách ngồi ngoài sẽ mau mất kiên nhẫn – mua bạt che ở chợ.'); }
       if (this.time < NIGHT_END - 0.4) {
         this.spawnT -= dt;
         if (this.spawnT <= 0) { this.spawn(); this.spawnT = this.spawnInterval() * (0.7 + Math.random() * 0.6); }
@@ -162,7 +169,13 @@ export class Game {
     for (const c of this.customers.slice()) this.updateCustomer(c, dt);
     for (const p of this.cashPiles) { p.mesh.rotation.y += dt * 2; p.mesh.position.y = p.y + Math.sin(performance.now() / 300) * 0.02; }
   }
+  umbrella(c, on) {
+    if (!!c.umb === on) return;
+    if (on) { c.umb = makeUmbrella(c.rig.look.h, c.id); c.root.add(c.umb); }
+    else { c.root.remove(c.umb); c.umb = null; }
+  }
   walk(c, dt) {
+    this.umbrella(c, this.rain > 0.2 && c.path.length > 0);
     const tgt = c.path[0]; if (!tgt) return true;
     const p = c.root.position, dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz);
     const step = c.speed * dt;
@@ -172,6 +185,7 @@ export class Game {
     return !c.path.length;
   }
   sitDown(c) {
+    this.umbrella(c, false);
     const s = c.rig.look.h;
     c.root.position.set(c.seat.pos.x, 0.48 - s * (c.rig.hipY - 0.39), c.seat.pos.z);
     c.root.rotation.y = c.seat.face;
@@ -185,7 +199,7 @@ export class Game {
         return;
       case 'waitOrder':
       case 'waitFood': {
-        c.pat -= dt;
+        c.pat -= dt * (1 + (this.S.up.tarp ? 0 : this.rain * 0.8));
         c.anim.update(dt, 0);
         if (c.state === 'waitOrder' && c.pat < c.patMax - 3 && c.anim.pose === 'call') { c.anim.set('sit'); c.anim.setMood('smile'); }
         if (c.pat < c.patMax * 0.35 && c.anim.mood !== 'sad') { c.anim.setMood('sad'); this.say(c, pick(SAY.wait), 2.4); }
@@ -227,7 +241,7 @@ export class Game {
   pay(c) {
     const price = MENU[c.order.dish].price;
     const q = c.quality, w = c.waitRatio;
-    const tip = Math.round((q >= 0.95 ? 5000 + w * 10000 : q >= 0.75 ? w * 6000 : 0) * c.tip / 1000) * 1000;
+    const tip = Math.round((q >= 0.95 ? 5000 + w * 10000 : q >= 0.75 ? w * 6000 : 0) * c.tip * (1 + (this.S.up.tarp ? this.rain * 0.3 : 0)) / 1000) * 1000;
     const amount = q < 0.4 ? Math.round(price * 0.6 / 1000) * 1000 : price + tip;
     const dRep = q >= 0.95 ? 0.08 + w * 0.06 : q >= 0.75 ? 0.04 : q >= 0.4 ? -0.03 : -0.12;
     this.S.rep = clamp(this.S.rep + dRep, 0, 5);
@@ -258,6 +272,30 @@ export class Game {
   }
   buyIng(k, packs = 1) { const c = ING[k].cost * ING[k].pack * packs; if (this.S.money < c) return false; this.S.money -= c; this.S.stock[k] = (this.S.stock[k] || 0) + ING[k].pack * packs; writeSave(this.S); return true; }
   buyUp(k) { const u = UPGRADES[k]; if (!u || this.S.up[k] || this.S.money < u.price || (u.need && !this.S.up[u.need])) return false; this.S.money -= u.price; this.S.up[k] = 1; this.applyUpgrades(); writeSave(this.S); return true; }
+}
+
+/** Lịch mưa của một ca: ~50% ca có một cơn mưa (giờ bắt đầu, độ dài, cường độ) – tái lập theo số ngày. */
+export function planWeather(n) {
+  let x = (n * 7919 + 13) % 2147483647; const r = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+  r(); r();
+  if (n <= 1 || r() > 0.5) return null; // ngày đầu luôn quang cho người mới
+  const start = 16.6 + r() * 5.2, dur = 0.8 + r() * 1.8, peak = 0.45 + r() * 0.55;
+  return { start, end: start + dur, peak };
+}
+export function rainAt(w, h) {
+  if (!w || h < w.start || h > w.end) return 0;
+  const ramp = 0.3, a = Math.min(1, (h - w.start) / ramp, (w.end - h) / ramp);
+  return w.peak * a * a * (3 - 2 * a);
+}
+const UMB_COL = ['#2e6fb3', '#c0392b', '#f1c40f', '#8e44ad', '#16a085', '#e67e22', '#2c3e50'];
+function makeUmbrella(h, id) {
+  const g = new THREE.Group(); const top = 1.95 * h + 0.15;
+  const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.26, 10, 1, true), new THREE.MeshStandardMaterial({ color: UMB_COL[id % UMB_COL.length], roughness: 0.5, side: THREE.DoubleSide }));
+  canopy.position.y = top; canopy.castShadow = true; g.add(canopy);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.85, 6), new THREE.MeshStandardMaterial({ color: '#333' }));
+  pole.position.y = top - 0.4; g.add(pole);
+  g.position.set(0.16, 0, 0.12); g.rotation.z = -0.12;
+  return g;
 }
 
 function cashMesh() {

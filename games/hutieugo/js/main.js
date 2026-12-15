@@ -4,8 +4,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld, updateWorld } from './world.js';
-import { makeCharacter } from './char.js';
+import { buildWorld, updateWorld, setEnv, updateWeather } from './world.js';
+import { makeCharacter, makeBowl, setBowlFill } from './char.js';
 import { MENU, ING, UPGRADES, TOPPINGS, fmtMoney } from './data.js';
 import { Game, loadSave, writeSave, defaultSave, lerpAng, clamp } from './game.js';
 import * as SFX from './audio.js';
@@ -70,6 +70,12 @@ function seeded(s) { return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 makePlayer();
 
 let mode = 'title'; // title | play | cook | pause | sum
+const TITLE_H = +(qs.get('h') || 18.25), TITLE_RAIN = +(qs.get('rain') || 0);
+if (qs.has('rain')) G.forceRain = +qs.get('rain');
+function forecast() {
+  const w = G.weather; if (G.forceRain != null) return;
+  setTimeout(() => toast(w ? `📻 Dự báo: khoảng ${Math.floor(w.start)}h${String(Math.round((w.start % 1) * 60)).padStart(2, '0')} trời mưa${w.peak > 0.75 ? ' to, có sấm sét' : ''}.` : '📻 Dự báo: hôm nay trời quang, không mưa.'), 2200);
+}
 const cam = { yaw: 0, pitch: 0.42, dist: 6.2, tx: 0, ty: 1, tz: -1 };
 
 // ---------------------------------------------------------------- điều khiển
@@ -83,11 +89,12 @@ addEventListener('keydown', (e) => {
     if (e.code === 'Escape' || e.code === 'KeyP') openPause();
   } else if (mode === 'cook') {
     if (e.code === 'Escape') closeCook();
-    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); boilDown(); }
-    if (e.code === 'Enter') { e.preventDefault(); $('#cookGo').click(); }
+    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); if (stepKey() === 'drain') shake(); else holdDown(); }
+    if (e.code === 'Enter') { e.preventDefault(); if (!$('#cookGo').hidden) $('#cookGo').click(); else $('#cookNext').click(); }
+    if (e.code === 'Backspace') $('#cookBack').click();
   } else if (mode === 'pause' && e.code === 'Escape') resume();
 });
-addEventListener('keyup', (e) => { keys[e.code] = false; if (mode === 'cook' && e.code === 'Space') boilUp(); });
+addEventListener('keyup', (e) => { keys[e.code] = false; if (mode === 'cook' && e.code === 'Space') holdUp(); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy.x = joy.y = 0; });
 
 const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
@@ -205,44 +212,123 @@ function doKnock() { SFX.initAudio(); if (G.knock()) { toast(S.up.speaker ? '�
 let knockAnim = 0;
 $('#knock').addEventListener('click', doKnock);
 
-// ---------------------------------------------------------------- bảng nấu
-const CK = { forId: null, noodle: null, items: new Set(), herbs: new Set(), boil: 0, boiling: false, q: null };
+// ---------------------------------------------------------------- bảng nấu chi tiết (6 bước)
+// 1 chọn sợi → 2 trụng (giữ, thả trong vùng xanh) → 3 xóc ráo (chạm 3 lần) → 4 xếp topping → 5 chan nước lèo (giữ tới vạch) → 6 rắc rau → múc ra.
+const STEPS = [['noodle', 'Sợi'], ['boil', 'Trụng'], ['drain', 'Xóc ráo'], ['top', 'Topping'], ['broth', 'Nước lèo'], ['herb', 'Rau']];
+const CK = { forId: null, step: 0, noodle: null, items: new Set(), herbs: new Set(), boil: 0, boiling: false, q: null, shakes: 0, broth: 0, pouring: false, bq: null, spill: false };
 const ZONE = () => (S.up.pot ? [0.52, 0.86] : [0.6, 0.8]);
+const BZONE = [0.72, 0.9];
+const COOK_POS = new THREE.Vector3(-0.3, 0, -1.3);
+let prevBowl = null, strainer = null;
+function makeStrainer() {
+  const g = new THREE.Group();
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 6), new THREE.MeshStandardMaterial({ color: '#8a5a2b', roughness: 0.7 })); h.position.y = -0.08; g.add(h);
+  const net = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.11, 14, 1, true), new THREE.MeshStandardMaterial({ color: '#c9ccd1', metalness: 0.6, roughness: 0.4, wireframe: true })); net.position.y = -0.3; net.rotation.x = Math.PI; g.add(net);
+  return g;
+}
 function openCook() {
   mode = 'cook'; $('#cook').hidden = false; document.body.classList.add('cooking'); actBtn.classList.add('off');
   const pend = G.customers.filter((c) => c.state === 'waitFood' && !c.cooked);
-  CK.forId = pend[0] ? pend[0].id : null; CK.noodle = null; CK.items.clear(); CK.herbs.clear(); CK.boil = 0; CK.q = null; CK.boiling = false;
-  player.position.set(W.cartFront.x, 0, W.cartFront.z); player.rotation.y = Math.PI; pAnim.set('cook');
+  Object.assign(CK, { forId: pend[0] ? pend[0].id : null, step: 0, noodle: null, boil: 0, q: null, boiling: false, shakes: 0, broth: 0, pouring: false, bq: null, spill: false });
+  CK.items.clear(); CK.herbs.clear();
+  player.position.copy(COOK_POS); player.rotation.y = Math.PI; pAnim.set('cook');
+  if (!prevBowl) { prevBowl = makeBowl(); prevBowl.position.set(0.32, 0.876, -1.95); }
+  scene.add(prevBowl); updateBowl();
+  strainer = strainer || makeStrainer(); pRig.holdR.add(strainer);
   renderCook();
 }
-function closeCook() { mode = 'play'; $('#cook').hidden = true; document.body.classList.remove('cooking'); CK.boiling = false; pAnim.set(G.carry.length ? 'carry' : 'stand'); }
+function closeCook() {
+  mode = 'play'; $('#cook').hidden = true; document.body.classList.remove('cooking'); CK.boiling = CK.pouring = false;
+  prevBowl && scene.remove(prevBowl); strainer && strainer.parent && strainer.parent.remove(strainer);
+  pAnim.set(G.carry.length ? 'carry' : 'stand');
+}
+function updateBowl() {
+  if (!prevBowl) return;
+  setBowlFill(prevBowl, { noodle: CK.step >= 3 ? CK.noodle : null, broth: CK.broth, items: [...CK.items], herbs: [...CK.herbs] });
+}
+const stepKey = () => STEPS[CK.step][0];
+function canNext() {
+  const k = stepKey();
+  if (k === 'noodle') return !!CK.noodle;
+  if (k === 'boil') return CK.q != null && !CK.boiling;
+  if (k === 'broth') return CK.bq != null && !CK.pouring;
+  return true;
+}
+function goStep(i) {
+  if (i > CK.step && !canNext()) return;
+  CK.step = clamp(i, 0, STEPS.length - 1);
+  if (stepKey() === 'drain' || stepKey() === 'top' || stepKey() === 'broth' || stepKey() === 'herb') { strainer && strainer.parent && stepKey() !== 'drain' && strainer.parent.remove(strainer); }
+  updateBowl(); renderCook();
+}
 function renderCook() {
-  const st = S.stock;
+  const st = S.stock, k = stepKey();
   const pend = G.customers.filter((c) => c.state === 'waitFood' && !c.cooked);
   $('#ordSel').innerHTML = pend.map((c) => `<button class="opt ${c.id === CK.forId ? 'on' : ''}" data-o="${c.id}">${MENU[c.order.dish].icon} ${MENU[c.order.dish].name.replace('Hủ tiếu ', 'HT ')}</button>`).join('') + `<button class="opt ${CK.forId == null ? 'on' : ''}" data-o="">Tô tự chọn</button>`;
   const c = G.customers.find((x) => x.id === CK.forId);
-  if (c) { const d = MENU[c.order.dish]; $('#want').innerHTML = `<b>${d.icon} ${d.name}</b> · ${d.noodle === 'mi' ? 'sợi mì' : 'sợi hủ tiếu'} · ${d.items.map((k) => ING[k].icon + ' ' + ING[k].name).join(', ')}${c.order.extraT ? ` · <b style="color:#b3261e">${c.order.extraT}</b>` : ''}`; }
+  if (c) { const d = MENU[c.order.dish]; $('#want').innerHTML = `<b>${d.icon} ${d.name}</b> · ${d.noodle === 'mi' ? 'sợi mì' : 'sợi hủ tiếu'} · ${d.items.map((x) => ING[x].icon + ' ' + ING[x].name).join(', ')}${c.order.extraT ? ` · <b style="color:#b3261e">${c.order.extraT}</b>` : ''}`; }
   else $('#want').textContent = 'Chưa có đơn chờ – nấu sẵn một tô tuỳ ý.';
-  $('#noodSel').innerHTML = ['hu', 'mi'].map((k) => `<button class="opt ${CK.noodle === k ? 'on' : ''}" data-n="${k}" ${st[k] > 0 ? '' : 'disabled'}>${ING[k].icon} ${k === 'hu' ? 'Hủ tiếu' : 'Mì trứng'}<small>${st[k]}</small></button>`).join('');
-  $('#topSel').innerHTML = TOPPINGS.map((k) => `<button class="opt ${CK.items.has(k) ? 'on' : ''}" data-t="${k}" ${st[k] > 0 ? '' : 'disabled'}>${ING[k].icon} ${ING[k].name}<small>${st[k]}</small></button>`).join('');
-  $('#herbSel').innerHTML = ['hanh', 'gia'].map((k) => `<button class="opt ${CK.herbs.has(k) ? 'on' : ''}" data-h="${k}" ${st[k] > 0 ? '' : 'disabled'}>${ING[k].icon} ${ING[k].name}<small>${st[k]}</small></button>`).join('');
-  const z = ZONE(); const zEl = $('#boilBar .z'); zEl.style.left = z[0] * 100 + '%'; zEl.style.width = (z[1] - z[0]) * 100 + '%';
-  $('#boilBar .f').style.width = CK.boil * 100 + '%';
-  const bb = $('#boilBtn'); bb.classList.toggle('done', CK.q != null);
-  bb.textContent = CK.q == null ? (CK.noodle ? 'Giữ để trụng' : 'Chọn sợi trước') : CK.q >= 0.95 ? '✓ Sợi chín tới, dai ngon!' : CK.boil < z[0] ? '✓ Hơi sống (giữ lại để trụng tiếp)' : '✓ Hơi mềm';
-  $('#cookGo').disabled = !(CK.noodle && CK.q != null) || !(st.nuoc > 0) || G.carry.length >= G.carryMax();
+  $('#stepBar').innerHTML = STEPS.map(([, t], i) => `<button class="stp ${i === CK.step ? 'on' : i < CK.step ? 'done' : ''}" data-s="${i}" ${i > CK.step ? 'disabled' : ''}>${i + 1}. ${t}</button>`).join('');
+  let h = '';
+  if (k === 'noodle') {
+    h = `<div class="lab">Chọn loại sợi cho vào vợt</div><div class="row">${['hu', 'mi'].map((x) => `<button class="opt bigopt ${CK.noodle === x ? 'on' : ''}" data-n="${x}" ${st[x] > 0 ? '' : 'disabled'}>${ING[x].icon} ${x === 'hu' ? 'Hủ tiếu' : 'Mì trứng'}<small>còn ${st[x]}</small></button>`).join('')}</div>`;
+  } else if (k === 'boil') {
+    const z = ZONE();
+    h = `<div class="lab">Nhúng vợt vào nồi nước sôi – giữ nút, thả khi vạch vào vùng xanh (chín tới)</div>
+      <div class="meter" id="boilBar"><div class="z" style="left:${z[0] * 100}%;width:${(z[1] - z[0]) * 100}%"></div><div class="f" style="width:${CK.boil * 100}%"></div></div>
+      <button id="boilBtn" class="hold ${CK.q != null ? 'done' : ''}">${CK.q == null ? 'Giữ để trụng' : CK.q >= 0.95 ? '✓ Sợi chín tới, dai ngon!' : CK.boil < z[0] ? '✓ Hơi sống (giữ tiếp để trụng thêm)' : '✓ Hơi nhũn'}</button>`;
+  } else if (k === 'drain') {
+    h = `<div class="lab">Xóc vợt cho ráo nước (chạm 3 lần) rồi trút sợi vào tô</div>
+      <div class="dots">${[0, 1, 2].map((i) => `<i class="${i < CK.shakes ? 'on' : ''}"></i>`).join('')}</div>
+      <button id="shakeBtn" class="hold ${CK.shakes >= 3 ? 'done' : ''}">${CK.shakes >= 3 ? '✓ Đã ráo nước' : '🫨 Xóc vợt'}</button>`;
+  } else if (k === 'top') {
+    h = `<div class="lab">Xếp topping lên mặt tô</div><div class="row">${TOPPINGS.map((x) => `<button class="opt ${CK.items.has(x) ? 'on' : ''}" data-t="${x}" ${st[x] > 0 ? '' : 'disabled'}>${ING[x].icon} ${ING[x].name}<small>${st[x]}</small></button>`).join('')}</div>`;
+  } else if (k === 'broth') {
+    h = `<div class="lab">Múc nước lèo chan vào tô – giữ nút, thả khi tới vạch (đừng để tràn)</div>
+      <div class="meter" id="brothBar"><div class="z" style="left:${BZONE[0] * 100}%;width:${(BZONE[1] - BZONE[0]) * 100}%"></div><div class="f broth" style="width:${CK.broth * 100}%"></div></div>
+      <button id="brothBtn" class="hold ${CK.bq != null ? 'done' : ''}" ${st.nuoc > 0 ? '' : 'disabled'}>${st.nuoc > 0 ? (CK.bq == null ? 'Giữ để chan nước lèo' : CK.spill ? '✓ Tràn ra ngoài một chút…' : CK.bq >= 0.95 ? '✓ Vừa tới vạch!' : '✓ Hơi ít nước (giữ tiếp để chan thêm)') : 'Hết nước lèo!'}</button>`;
+  } else {
+    h = `<div class="lab">Rắc hành lá, giá (theo ý khách)</div><div class="row">${['hanh', 'gia'].map((x) => `<button class="opt bigopt ${CK.herbs.has(x) ? 'on' : ''}" data-h="${x}" ${st[x] > 0 ? '' : 'disabled'}>${ING[x].icon} ${ING[x].name}<small>${st[x]}</small></button>`).join('')}</div>`;
+  }
+  $('#stepBody').innerHTML = h;
+  const last = CK.step === STEPS.length - 1;
+  $('#cookBack').disabled = CK.step === 0;
+  $('#cookNext').hidden = last; $('#cookNext').disabled = !canNext();
+  $('#cookNext').textContent = k === 'drain' && CK.shakes < 3 ? 'Bỏ qua ›' : 'Tiếp ›';
+  $('#cookGo').hidden = !last;
+  $('#cookGo').disabled = !(CK.noodle && CK.q != null && CK.bq != null) || G.carry.length >= G.carryMax();
   $('#helper').hidden = !(S.up.helper && c);
 }
 $('#cook').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b || b.disabled) return; SFX.click();
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.id === 'boilBtn' || b.id === 'brothBtn') return; // nút giữ dùng pointer
+  SFX.click();
   if (b.dataset.o !== undefined) { CK.forId = b.dataset.o ? +b.dataset.o : null; }
-  else if (b.dataset.n) { if (CK.noodle !== b.dataset.n) { CK.noodle = b.dataset.n; CK.boil = 0; CK.q = null; } }
-  else if (b.dataset.t) { CK.items.has(b.dataset.t) ? CK.items.delete(b.dataset.t) : CK.items.add(b.dataset.t); }
-  else if (b.dataset.h) { CK.herbs.has(b.dataset.h) ? CK.herbs.delete(b.dataset.h) : CK.herbs.add(b.dataset.h); }
+  else if (b.dataset.s !== undefined) { goStep(+b.dataset.s); return; }
+  else if (b.dataset.n) { if (CK.noodle !== b.dataset.n) { CK.noodle = b.dataset.n; CK.boil = 0; CK.q = null; } goStep(1); return; }
+  else if (b.dataset.t) { CK.items.has(b.dataset.t) ? CK.items.delete(b.dataset.t) : CK.items.add(b.dataset.t); updateBowl(); }
+  else if (b.dataset.h) { CK.herbs.has(b.dataset.h) ? CK.herbs.delete(b.dataset.h) : CK.herbs.add(b.dataset.h); updateBowl(); }
+  else if (b.id === 'shakeBtn') { shake(); return; }
+  else if (b.id === 'cookNext') { goStep(CK.step + 1); return; }
+  else if (b.id === 'cookBack') { goStep(CK.step - 1); return; }
   else return;
   renderCook();
 });
-const boilBtn = $('#boilBtn');
+function shake() {
+  if (CK.shakes >= 3) return;
+  CK.shakes++; SFX.pour(0.25); shakeAnim = 0.25;
+  renderCook();
+  if (CK.shakes >= 3) setTimeout(() => mode === 'cook' && stepKey() === 'drain' && goStep(3), 350);
+}
+let shakeAnim = 0;
+// nút giữ (trụng / chan nước lèo)
+$('#stepBody').addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('#boilBtn,#brothBtn'); if (!b || b.disabled) return;
+  e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) { /* bỏ qua */ }
+  holdDown();
+});
+$('#stepBody').addEventListener('pointerup', holdUp); $('#stepBody').addEventListener('pointercancel', holdUp);
+function holdDown() { const k = stepKey(); if (k === 'boil') boilDown(); else if (k === 'broth') pourDown(); }
+function holdUp() { if (CK.boiling) boilUp(); if (CK.pouring) pourUp(); }
 function boilDown() { if (!CK.noodle || (CK.q != null && CK.boil >= ZONE()[0])) return; CK.boiling = true; SFX.bubble(); }
 function boilUp() {
   if (!CK.boiling) return; CK.boiling = false;
@@ -250,18 +336,37 @@ function boilUp() {
   CK.q = v >= a && v <= b ? 1 : v < a ? Math.max(0, 1 - (a - v) * 2.2) : Math.max(0.2, 1 - (v - b) * 3);
   renderCook();
 }
-boilBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); boilBtn.setPointerCapture(e.pointerId); boilDown(); });
-boilBtn.addEventListener('pointerup', boilUp); boilBtn.addEventListener('pointercancel', boilUp);
-function boilTick(dt) {
-  if (!CK.boiling) return;
-  CK.boil = Math.min(1, CK.boil + dt * (S.up.pot ? 0.5 : 0.42));
-  $('#boilBar .f').style.width = CK.boil * 100 + '%';
-  if (Math.random() < dt * 4) SFX.bubble();
-  if (CK.boil >= 1) boilUp();
+function pourDown() { if (!(S.stock.nuoc > 0) || CK.spill || (CK.bq != null && CK.broth >= BZONE[0])) return; CK.pouring = true; SFX.pour(); }
+function pourUp() {
+  if (!CK.pouring) return; CK.pouring = false;
+  const v = CK.broth;
+  CK.bq = CK.spill ? 0.4 : v >= BZONE[0] && v <= BZONE[1] ? 1 : v < BZONE[0] ? Math.max(0, 1 - (BZONE[0] - v) * 2) : Math.max(0.5, 1 - (v - BZONE[1]) * 4);
+  renderCook();
 }
+function cookTick(dt) {
+  if (CK.boiling) {
+    CK.boil = Math.min(1, CK.boil + dt * (S.up.pot ? 0.5 : 0.42));
+    const f = document.querySelector('#boilBar .f'); if (f) f.style.width = CK.boil * 100 + '%';
+    if (Math.random() < dt * 4) SFX.bubble();
+    if (CK.boil >= 1) boilUp();
+  }
+  if (CK.pouring) {
+    CK.broth = Math.min(1, CK.broth + dt * 0.45);
+    const f = document.querySelector('#brothBar .f'); if (f) f.style.width = CK.broth * 100 + '%';
+    if (CK.broth >= 1) { CK.spill = true; toast('💦 Tràn nước lèo rồi!'); pourUp(); }
+    updateBowlBroth();
+  }
+}
+function cookArms(dt) { // hoạt cảnh tay (chạy sau Animator): nhúng vợt khi trụng, xóc vợt
+  const R = pRig;
+  if (stepKey() === 'boil' || stepKey() === 'noodle') { R.aR.sh.rotation.x = -1.0 + (CK.boiling ? Math.sin(performance.now() / 120) * 0.08 : 0); R.aR.sh.rotation.y = 0.5; }
+  if (stepKey() === 'drain' && shakeAnim > 0) { shakeAnim -= dt; R.aR.sh.rotation.x = -1.1 + Math.sin(shakeAnim * 60) * 0.25; }
+}
+let bLast = -1;
+function updateBowlBroth() { const v = Math.round(CK.broth * 20); if (v !== bLast) { bLast = v; updateBowl(); } }
 $('#cookGo').addEventListener('click', () => {
   if ($('#cookGo').disabled) return;
-  finishCook({ noodle: CK.noodle, items: [...CK.items], herbs: [...CK.herbs], q: CK.q ?? 0 });
+  finishCook({ noodle: CK.noodle, items: [...CK.items], herbs: [...CK.herbs], q: CK.q ?? 0, bq: CK.bq ?? 0, drain: CK.shakes >= 3 });
 });
 $('#helper').addEventListener('click', () => {
   const c = G.customers.find((x) => x.id === CK.forId); if (!c) return;
@@ -269,14 +374,15 @@ $('#helper').addEventListener('click', () => {
 });
 function perfectSpec(c) {
   const d = MENU[c.order.dish];
-  return { noodle: d.noodle, items: [...d.items], herbs: c.order.extra === 'nohanh' ? ['gia'] : c.order.extra === 'nogia' ? ['hanh'] : ['hanh', 'gia'], q: 1 };
+  return { noodle: d.noodle, items: [...d.items], herbs: c.order.extra === 'nohanh' ? ['gia'] : c.order.extra === 'nogia' ? ['hanh'] : ['hanh', 'gia'], q: 1, bq: 1, drain: true };
 }
 function finishCook(spec) {
   const r = G.cook(spec, CK.forId);
   if (!r) { toast('Tay đã đầy!'); return; }
   if (r.error) { toast(r.error); return; }
-  attachCarry(); closeCook(); pAnim.set('carry');
-  toast(spec.q >= 0.95 ? '🍜 Tô hủ tiếu nóng hổi, thơm phức!' : '🍜 Xong một tô!');
+  closeCook(); attachCarry(); pAnim.set('carry');
+  const good = spec.q >= 0.95 && spec.bq >= 0.95 && spec.drain;
+  toast(good ? '🍜 Tô hủ tiếu nóng hổi, thơm phức!' : '🍜 Xong một tô!');
 }
 $('#cookX').addEventListener('click', closeCook);
 
@@ -339,12 +445,12 @@ function updateHUD() {
     const d = MENU[c.order.dish], pc = Math.max(0, c.pat / c.patMax) * 100;
     return `<div class="tk ${c.cooked ? 'ok' : ''}"><b>${d.icon} ${d.name.replace('Hủ tiếu ', '')}</b>${c.order.extraT ? `<span class="x">${c.order.extraT}</span>` : '&nbsp;'}<div class="bar"><i style="width:${pc.toFixed(0)}%;background:${pc > 50 ? '#3ccf7a' : pc > 25 ? '#ffc94d' : '#e2463a'}"></i></div></div>`;
   }).join('');
-  const key = [Math.round(S.money), S.rep.toFixed(2), hh, mm, S.night, tk].join('|');
+  const key = [Math.round(S.money), S.rep.toFixed(2), hh, mm, S.night, tk, G.rain > 0.15].join('|');
   if (key === hudCache) return; hudCache = key;
   $('#money b').textContent = fmtMoney(S.money);
   $('#rep').textContent = stars(S.rep) + ' ' + S.rep.toFixed(1);
-  $('#clock').textContent = `🌙 ${String(hh % 24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-  $('#nightN').textContent = 'Đêm ' + S.night;
+  $('#clock').textContent = `${G.rain > 0.15 ? '🌧️' : h < 17.4 ? '☀️' : h < 18.4 ? '🌇' : '🌙'} ${String(hh % 24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  $('#nightN').textContent = 'Ngày ' + S.night;
   $('#tickets').innerHTML = tk;
 }
 let toastT = 0;
@@ -355,7 +461,7 @@ $('#chars').addEventListener('click', (e) => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   S.char = b.dataset.c; writeSave(S); makePlayer(); paintChars(); SFX.initAudio(); SFX.click();
 });
-function paintChars() { document.querySelectorAll('#chars .ch').forEach((b) => b.classList.toggle('on', b.dataset.c === S.char)); $('#bStart').textContent = 'Bắt đầu bán · Đêm ' + S.night; }
+function paintChars() { document.querySelectorAll('#chars .ch').forEach((b) => b.classList.toggle('on', b.dataset.c === S.char)); $('#bStart').textContent = 'Bắt đầu bán · Ngày ' + S.night; }
 paintChars();
 $('#bStart').addEventListener('click', () => {
   SFX.initAudio();
@@ -363,6 +469,7 @@ $('#bStart').addEventListener('click', () => {
   G.startNight(); attachCarry(); pAnim.set('stand');
   try { if (!localStorage.getItem('hutieugo_how')) { localStorage.setItem('hutieugo_how', '1'); $('#how').hidden = false; mode = 'pause'; } } catch (e) { /* bỏ qua */ }
   setTimeout(() => G.running && !G.customers.length && G.spawn('student'), 1200);
+  forecast();
 });
 $('#bHow').addEventListener('click', () => { $('#how').hidden = false; });
 $('#bHow2').addEventListener('click', () => { $('#how').hidden = false; });
@@ -389,7 +496,7 @@ let shopTab = 'ing', lastSum = null;
 function showSummary(N) {
   mode = 'sum'; lastSum = N; $('#hud').hidden = true; $('#cook').hidden = true;
   const dr = N.repEnd - N.repStart;
-  $('#sumT').textContent = `🌙 Hết đêm ${S.night - 1}!`;
+  $('#sumT').textContent = `🌙 Hết ngày ${S.night - 1}!`;
   $('#sumStat').innerHTML = `<span>🍜 Khách đã phục vụ</span><b>${N.served}${N.perfect ? ` (⭐ ${N.perfect} hoàn hảo)` : ''}</b>
     <span>😤 Khách bỏ đi</span><b>${N.angry}</b>
     <span>💵 Doanh thu</span><b>${fmtMoney(N.revenue)}</b>
@@ -418,7 +525,7 @@ $('#sum').addEventListener('click', (e) => {
 $('#bNext').addEventListener('click', () => {
   $('#sum').hidden = true; $('#hud').hidden = false; mode = 'play';
   G.startNight(); attachCarry(); pAnim.set('stand'); player.position.set(0.3, 0, -1.2);
-  toast(`🌙 Đêm ${S.night} bắt đầu!`);
+  toast(`☀️ Ngày ${S.night}: 16:00, đẩy xe ra vỉa hè!`); forecast();
 });
 
 // ---------------------------------------------------------------- vòng lặp
@@ -440,6 +547,10 @@ function step(dt) {
   tAll += dt;
   updateWorld(W, dt, tAll);
   W.steam.update(dt, 1);
+  const hNow = mode === 'title' ? TITLE_H : G.time, rain = mode === 'title' ? TITLE_RAIN : G.rain;
+  setEnv(W, scene, hNow, rain, dt);
+  if (updateWeather(W, dt, rain, player.position.x, !!S.up.tarp && rain > 0.05)) SFX.thunder();
+  SFX.setRain(mode === 'pause' || mode === 'sum' ? rain * 0.3 : rain);
   if (mode === 'play' || mode === 'cook') {
     G.update(dt);
     let sp = 0;
@@ -450,8 +561,9 @@ function step(dt) {
       if (knockAnim > 0) { knockAnim -= dt; pAnim.set('wave'); } else if (pAnim.pose === 'wave') pAnim.set(G.carry.length ? 'carry' : 'stand');
       if (!G.carry.length && pAnim.pose === 'carry') pAnim.set('stand');
       if (G.carry.length && pAnim.pose === 'stand') pAnim.set('carry');
-    } else boilTick(dt);
+    } else cookTick(dt);
     pAnim.update(dt, sp);
+    if (mode === 'cook') cookArms(dt);
     if (G.nightOver()) showSummary(G.endNight());
   } else {
     pAnim.update(dt, 0);
@@ -471,7 +583,7 @@ function frame(now) {
     const a = curAct;
     actBtn.textContent = a ? a.t : 'TƯƠNG TÁC';
     actBtn.className = !a || a.k === 'none' ? 'off' : a.k === 'cook' ? 'cook' : a.k === 'give' ? 'give' : '';
-    $('#hint').textContent = mode === 'cook' ? 'Phím: Space giữ để trụng · Enter múc ra tô · Esc đóng' : (a && a.k !== 'none' ? '👉 ' + a.h : (a ? a.h : hintText()));
+    $('#hint').textContent = mode === 'cook' ? 'Phím: Space giữ (trụng/chan) hoặc xóc · Enter bước tiếp · Backspace quay lại · Esc đóng' : (a && a.k !== 'none' ? '👉 ' + a.h : (a ? a.h : hintText()));
     const kb = $('#knock'); kb.classList.toggle('boost', G.knockT > 0); kb.firstChild.style.setProperty('--cd', Math.max(0, G.knockCD / 3) * 100 + '%');
   }
   requestAnimationFrame(frame);
@@ -485,8 +597,8 @@ window.HTG = {
   get player() { return player; },
   get act() { return curAct; },
   tp(x, z) { player.position.set(x, 0, z); collide(player.position); curAct = findAction(); return curAct; },
-  doAction, openCook, closeCook, finishCook, perfectSpec, CK, boilDown, boilUp, renderCook,
+  doAction, openCook, closeCook, finishCook, perfectSpec, CK, boilDown, boilUp, pourDown, pourUp, shake, goStep, renderCook,
   advance(sec, dtStep = 1 / 30) { for (let t = 0; t < sec; t += dtStep) step(dtStep); camUpdate(0.1); updateHUD(); return G.time; },
-  spawn: (t) => G.spawn(t), setTime(h) { G.time = h; },
+  spawn: (t) => G.spawn(t), setTime(h) { G.time = h; }, setRain(v) { G.forceRain = v; G.rain = v ?? 0; },
   start() { $('#bStart').click(); $('#how').hidden = true; mode = 'play'; },
 };

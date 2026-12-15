@@ -408,9 +408,10 @@ export function setBowlFill(g, f) {
   let inner = g.getObjectByName('fill');
   if (inner) g.remove(inner);
   inner = new THREE.Group(); inner.name = 'fill'; g.add(inner);
-  if (f.broth) {
-    const b = new THREE.Mesh(geo('broth', () => new THREE.CircleGeometry(0.108, 28).rotateX(-Math.PI / 2)), mat('#c98a3a', { roughness: 0.15, transparent: true, opacity: 0.88 }));
-    b.position.y = 0.088; inner.add(b);
+  const lv = f.broth === true ? 1 : Math.max(0, Math.min(1, +f.broth || 0)); // mức nước lèo 0..1
+  if (lv > 0.02) {
+    const b = new THREE.Mesh(geo('broth', () => new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2)), mat('#c98a3a', { roughness: 0.15, transparent: true, opacity: 0.88 }));
+    b.position.y = 0.024 + lv * 0.064; const r = 0.044 + lv * 0.064; b.scale.set(r, 1, r); inner.add(b);
   }
   if (f.noodle) {
     const nm = mat(f.noodle === 'mi' ? '#f0c95a' : '#f6f1e4', { roughness: 0.6 });

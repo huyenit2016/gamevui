@@ -113,5 +113,6 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 
 ## 🍜 Hủ Tiếu Gõ 3D – Đêm Sài Gòn (games/hutieugo)
 - [x] Phố đêm 3D (nhà phố gạch men, xe hủ tiếu gõ, bàn inox + ghế đỏ, xe tay ga, biển tên đường, dây điện, xe máy chạy), nhân vật hoạt hình dựng bằng code (8 kiểu, mắt chớp, biểu cảm), khách tự tới/gọi món/chờ/ăn/trả tiền/bỏ đi, nấu theo bước (sợi, trụng vùng xanh, topping, rau, chan nước lèo), tiền + boa + uy tín, gõ mõ hút khách, đêm 18:00–24:00, chợ nguyên liệu + 7 nâng cấp, lưu máy, WASD + cảm ứng.
-- [ ] Bản sau: khách có tính cách/yêu cầu đặc biệt hơn, mở rộng xe thành tiệm, thuê nhân viên tự bưng, mưa + chu kỳ ngày, trang trí tự chọn, góc nhìn thứ nhất, bảng xếp hạng online; thử trên GPU/điện thoại thật, cân bằng kinh tế.
+- [x] Bản 2: nấu chi tiết 6 bước (trụng, xóc ráo, topping, chan nước lèo tới vạch, rau) có tô 3D xem trước; ca bán chiều → hoàng hôn → đêm (mặt trời, bóng dài, đèn bật dần); mưa theo lịch có dự báo, đất ướt phản chiếu, sấm sét, khách cầm dù, nâng cấp bạt che mưa.
+- [ ] Bản sau: khách có tính cách/yêu cầu đặc biệt hơn, mở rộng xe thành tiệm, thuê nhân viên tự bưng, trang trí tự chọn, góc nhìn thứ nhất, bảng xếp hạng online; thử trên GPU/điện thoại thật, cân bằng kinh tế.
 

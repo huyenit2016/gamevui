@@ -28,6 +28,7 @@ export const UPGRADES = {
   pot: { name: 'Nồi nước lèo lớn', icon: '🍲', price: 500000, desc: 'Trụng mì nhanh hơn, vùng chín ngon rộng hơn.' },
   lights: { name: 'Dây đèn lồng + biển đèn', icon: '🏮', price: 700000, desc: 'Quán sáng đẹp: khách tới đông hơn, kiên nhẫn hơn.' },
   helper: { name: 'Thuê phụ bếp', icon: '🧑‍🍳', price: 1500000, desc: 'Có nút “Phụ bếp nấu”: nấu đúng đơn ngay lập tức.' },
+  tarp: { name: 'Bạt che mưa', icon: '⛱️', price: 400000, desc: 'Giăng bạt khi trời mưa: khách vẫn ngồi lại, còn boa thêm vì thích húp nước lèo nóng.' },
   speaker: { name: 'Mõ gõ to', icon: '🥢', price: 300000, desc: 'Tiếng gõ vang xa, hút khách gấp đôi thời gian.' },
 };
 

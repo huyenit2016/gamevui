@@ -85,12 +85,21 @@ kbd{background:#fff2;border-radius:5px;padding:0 5px;font-family:inherit}
 .opt small{font-size:11px;color:var(--mut);font-weight:500;margin-left:3px}
 #ordSel .opt{font-size:13px;padding:5px 9px}
 #want{background:#fff8ea;color:#3b2414;border-radius:12px;padding:6px 10px;font-size:14px;margin-top:6px}
-#boilBar{height:22px;border-radius:11px;background:#2a1a14;position:relative;overflow:hidden;border:1px solid var(--bd);margin:6px 0}
-#boilBar .z{position:absolute;top:0;bottom:0;background:rgba(60,207,122,.45);border-left:2px solid #3ccf7a;border-right:2px solid #3ccf7a}
-#boilBar .f{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f6e7b0,#e6a04a);width:0}
-#boilBtn{width:100%;padding:10px;border-radius:14px;background:#3a5b8c;font-weight:800;font-size:16px}
-#boilBtn.done{background:#1f7a4a}
+#stepBody{min-height:118px}
+.stp{padding:3px 8px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--bd);color:var(--mut)}
+.stp.on{background:var(--gold);color:#3a1a00;border-color:var(--gold)}.stp.done{color:#bff3d2;border-color:#3ccf7a}
+.stp:disabled{opacity:.45}
+.meter{height:24px;border-radius:12px;background:#2a1a14;position:relative;overflow:hidden;border:1px solid var(--bd);margin:6px 0}
+.meter .z{position:absolute;top:0;bottom:0;background:rgba(60,207,122,.45);border-left:2px solid #3ccf7a;border-right:2px solid #3ccf7a}
+.meter .f{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f6e7b0,#e6a04a);width:0}
+.meter .f.broth{background:linear-gradient(90deg,#c98a3a,#e0a552)}
+.hold{width:100%;padding:12px;border-radius:14px;background:#3a5b8c;font-weight:800;font-size:16px;touch-action:none}
+.hold.done{background:#1f7a4a}.hold:disabled{opacity:.5}
+.dots{display:flex;gap:10px;justify-content:center;margin:8px 0}.dots i{width:18px;height:18px;border-radius:50%;background:#2a1a14;border:2px solid var(--bd)}.dots i.on{background:var(--green);border-color:var(--green)}
+.bigopt{font-size:17px;padding:12px 16px;flex:1}
+#cookNext:disabled{filter:grayscale(1) brightness(.6)}
 #cookGo{background:linear-gradient(180deg,#ff7a63,#d1352a);color:#fff;box-shadow:0 5px 0 #7d1a12}
+#cookBack{flex:none}#cookBack:disabled{opacity:.35}
 #cookGo:disabled{filter:grayscale(1) brightness(.6)}
 #helper{background:#2b6d5a;color:#fff;padding:8px 12px;border-radius:12px;font-weight:700;font-size:14px}
 /* ---------- chợ / tổng kết */
@@ -120,7 +129,7 @@ kbd{background:#fff2;border-radius:5px;padding:0 5px;font-family:inherit}
     <span class="pill" id="money">💰 <b>0đ</b></span>
     <span class="pill" id="rep">★★★☆☆</span>
     <span class="pill" id="clock">🌙 18:00</span>
-    <span class="pill" id="nightN">Đêm 1</span>
+    <span class="pill" id="nightN">Ngày 1</span>
   </div>
   <div id="tr">
     <button class="sq" id="bStock" title="Kho nguyên liệu">🧺</button>
@@ -146,7 +155,7 @@ kbd{background:#fff2;border-radius:5px;padding:0 5px;font-family:inherit}
       <button class="ch on" data-c="vendorF"><b>👩 Cô Ba</b><small>Áo bà ba, tạp dề đỏ</small></button>
       <button class="ch" data-c="vendorM"><b>👨 Chú Tư</b><small>Áo thun, dép tổ ong</small></button>
     </div>
-    <button class="big" id="bStart">Bắt đầu bán · Đêm 1</button>
+    <button class="big" id="bStart">Bắt đầu bán · Ngày 1</button>
     <div class="row" style="justify-content:space-between">
       <button class="lnk" id="bHow">Cách chơi</button>
       <button class="lnk" id="bReset">Chơi lại từ đầu</button>
@@ -160,11 +169,12 @@ kbd{background:#fff2;border-radius:5px;padding:0 5px;font-family:inherit}
     <h2>Cách chơi</h2>
     <ol class="steps">
       <li>Khách tới ngồi ghế và vẫy gọi ❗ → đi lại gần, bấm <b>TƯƠNG TÁC</b> để nhận đơn.</li>
-      <li>Quay về xe hủ tiếu, bấm <b>NẤU HỦ TIẾU</b>: chọn sợi, giữ nút trụng và thả trong vùng xanh, thêm topping + rau theo đơn, chan nước lèo.</li>
+      <li>Quay về xe hủ tiếu, bấm <b>NẤU HỦ TIẾU</b> và làm 6 bước: chọn sợi → trụng (giữ nút, thả trong vùng xanh) → xóc ráo → xếp topping → chan nước lèo tới vạch → rắc hành, giá theo ý khách.</li>
       <li>Bưng tô tới khách, bấm <b>GIAO MÓN</b>.</li>
       <li>Ăn xong khách để tiền 💵 trên bàn: đi ngang qua là thu. Đúng món, nhanh → thêm tiền boa và uy tín.</li>
       <li>Khách chờ quá lâu (vòng tròn cạn) sẽ bỏ đi, uy tín giảm. Bấm <b>GÕ</b> để gọi thêm khách.</li>
-      <li>Hết đêm (24:00): xem doanh thu, ra chợ mua nguyên liệu và nâng cấp quán.</li>
+      <li>Ca bán từ 16:00 chiều tới 24:00 (trời tối dần, đèn đường bật lúc hoàng hôn). Hết ca: xem doanh thu, ra chợ mua nguyên liệu và nâng cấp quán.</li>
+      <li>Có hôm trời mưa (radio báo trước): khách ít ra đường và ngồi ngoài mau sốt ruột – mua <b>bạt che mưa</b> để giữ khách, còn được boa thêm.</li>
     </ol>
     <p>Máy tính: <kbd>W A S D</kbd>/mũi tên để đi, <kbd>E</kbd>/<kbd>Space</kbd> tương tác, <kbd>G</kbd> gõ mõ, kéo chuột để xoay, cuộn để phóng to. Điện thoại: cần điều khiển bên trái, nút bên phải, vuốt màn hình để xoay.</p>
     <button class="big" id="bHowOk">Đã hiểu</button>
@@ -199,11 +209,9 @@ kbd{background:#fff2;border-radius:5px;padding:0 5px;font-family:inherit}
 <div id="cook" hidden>
   <h3><span>🍜 Nấu hủ tiếu</span><button class="sq" id="cookX" title="Đóng">✕</button></h3>
   <div class="sec"><div class="lab">Nấu cho đơn:</div><div class="row" id="ordSel"></div><div id="want"></div></div>
-  <div class="sec"><div class="lab">1 · Chọn sợi</div><div class="row" id="noodSel"></div></div>
-  <div class="sec"><div class="lab">2 · Trụng sợi – giữ nút, thả khi vạch vào vùng xanh</div><div id="boilBar"><div class="z"></div><div class="f"></div></div><button id="boilBtn">Giữ để trụng</button></div>
-  <div class="sec"><div class="lab">3 · Thêm topping</div><div class="row" id="topSel"></div></div>
-  <div class="sec"><div class="lab">4 · Rau</div><div class="row" id="herbSel"></div></div>
-  <div class="row" style="margin-top:8px"><button class="big" id="cookGo" style="flex:1;margin:0">🥣 Chan nước lèo &amp; múc ra tô</button></div>
+  <div class="row" id="stepBar" style="margin-top:10px;gap:4px"></div>
+  <div class="sec" id="stepBody"></div>
+  <div class="row" style="margin-top:10px"><button class="opt" id="cookBack">‹ Quay lại</button><button class="big" id="cookNext" style="flex:1;margin:0">Tiếp ›</button><button class="big" id="cookGo" style="flex:1;margin:0" hidden>🥣 Múc ra – Xong</button></div>
   <div class="row" style="margin-top:8px"><button id="helper" hidden>🧑‍🍳 Phụ bếp nấu giúp (đúng đơn)</button></div>
 </div>
 
