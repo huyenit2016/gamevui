@@ -110,3 +110,8 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 ## ✂️ Tách video (app/videosplit, chạy trên trình duyệt)
 - [x] Điền số giây cho từng đoạn, chia mỗi N giây / K phần đều, bắt đầu từ giây X, đoạn cuối lấy phần còn lại; chế độ Nhanh (sao chép, không mất chất lượng) và Mã hoá lại; tải từng đoạn, ZIP, hoặc lưu thẳng vào thư mục.
 - [ ] Nhập mốc theo thời gian (mm:ss) thay vì số giây, đoạn không liền nhau/chồng nhau, tách theo chương/cảnh tự động, hiện ảnh thu nhỏ từng đoạn, thử trên file nhiều GB/HEVC/Safari/Firefox.
+
+## 🍜 Hủ Tiếu Gõ 3D – Đêm Sài Gòn (games/hutieugo)
+- [x] Phố đêm 3D (nhà phố gạch men, xe hủ tiếu gõ, bàn inox + ghế đỏ, xe tay ga, biển tên đường, dây điện, xe máy chạy), nhân vật hoạt hình dựng bằng code (8 kiểu, mắt chớp, biểu cảm), khách tự tới/gọi món/chờ/ăn/trả tiền/bỏ đi, nấu theo bước (sợi, trụng vùng xanh, topping, rau, chan nước lèo), tiền + boa + uy tín, gõ mõ hút khách, đêm 18:00–24:00, chợ nguyên liệu + 7 nâng cấp, lưu máy, WASD + cảm ứng.
+- [ ] Bản sau: khách có tính cách/yêu cầu đặc biệt hơn, mở rộng xe thành tiệm, thuê nhân viên tự bưng, mưa + chu kỳ ngày, trang trí tự chọn, góc nhìn thứ nhất, bảng xếp hạng online; thử trên GPU/điện thoại thật, cân bằng kinh tế.
+
