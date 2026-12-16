@@ -47,7 +47,7 @@ if (Q.level >= 2) {
 }
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   composer && composer.setSize(w, h);
 }
 addEventListener('resize', resize); resize();
@@ -76,7 +76,8 @@ function forecast() {
   const w = G.weather; if (G.forceRain != null) return;
   setTimeout(() => toast(w ? `📻 Dự báo: khoảng ${Math.floor(w.start)}h${String(Math.round((w.start % 1) * 60)).padStart(2, '0')} trời mưa${w.peak > 0.75 ? ' to, có sấm sét' : ''}.` : '📻 Dự báo: hôm nay trời quang, không mưa.'), 2200);
 }
-const cam = { yaw: 0, pitch: 0.42, dist: 6.2, tx: 0, ty: 1, tz: -1 };
+const cam = { yaw: -0.4, pitch: 0.5, dist: 6.6, tx: 0, ty: 1, tz: -1 };
+W.setDiorama(true);
 
 // ---------------------------------------------------------------- điều khiển
 const keys = {};
@@ -95,14 +96,18 @@ addEventListener('keydown', (e) => {
   } else if (mode === 'pause' && e.code === 'Escape') resume();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; if (mode === 'cook' && e.code === 'Space') holdUp(); });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy.x = joy.y = 0; });
+addEventListener('blur', () => releaseInput());
 
 const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 const joyEl = $('#joy'), joyKnob = joyEl.querySelector('i');
 joyEl.addEventListener('pointerdown', (e) => { e.preventDefault(); joy.id = e.pointerId; const r = joyEl.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; joyEl.setPointerCapture(e.pointerId); joyMove(e); });
 joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) joyMove(e); });
-const joyEnd = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; joyKnob.style.transform = ''; };
-joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+const joyEnd = (e) => { if (e.pointerId !== joy.id) return; joyReset(); };
+function joyReset() { joy.id = null; joy.x = joy.y = 0; joyKnob.style.transform = ''; }
+joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd); joyEl.addEventListener('lostpointercapture', joyEnd);
+// đổi màn hình (nấu, tạm dừng, tổng kết, ẩn tab) thì thả cần + phím, kẻo nhân vật tự đi khi quay lại
+function releaseInput() { joyReset(); for (const k in keys) keys[k] = false; }
+document.addEventListener('visibilitychange', releaseInput);
 function joyMove(e) {
   let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const m = Math.hypot(dx, dy), R = 50;
   if (m > R) { dx *= R / m; dy *= R / m; }
@@ -129,7 +134,12 @@ canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist = clamp(c
 
 // ---------------------------------------------------------------- di chuyển + va chạm
 const PR = 0.26;
-function movePlayer(dt) {
+function movePlayer(dt) { // chia bước nhỏ để máy FPS thấp vẫn đi đúng tốc độ và không xuyên vật cản
+  let sp = 0; const n = Math.ceil(dt / 0.034);
+  for (let i = 0; i < n; i++) sp = moveStep(dt / n);
+  return sp;
+}
+function moveStep(dt) {
   let ix = 0, iz = 0;
   if (keys.KeyW || keys.ArrowUp) iz -= 1; if (keys.KeyS || keys.ArrowDown) iz += 1;
   if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
@@ -148,8 +158,13 @@ function movePlayer(dt) {
   }
   return sp;
 }
-function collide(p) {
+function collide(p) { for (let k = 0; k < 3; k++) collideOnce(p); }
+function collideOnce(p) {
   p.x = clamp(p.x, -11, 11); p.z = clamp(p.z, -3, 2.45);
+  for (const st of G.activeSeats()) { // ghế nhựa (và khách đang ngồi) là vật cản tròn
+    const dx = p.x - st.pos.x, dz = p.z - st.pos.z, d = Math.hypot(dx, dz), R2 = PR + 0.2;
+    if (d < R2) { const ux = d > 1e-5 ? dx / d : 0, uz = d > 1e-5 ? dz / d : 1; p.x = st.pos.x + ux * R2; p.z = st.pos.z + uz * R2; }
+  }
   for (const b of G.colliders()) {
     const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1);
     const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
@@ -227,7 +242,7 @@ function makeStrainer() {
   return g;
 }
 function openCook() {
-  mode = 'cook'; $('#cook').hidden = false; document.body.classList.add('cooking'); actBtn.classList.add('off');
+  releaseInput(); mode = 'cook'; $('#cook').hidden = false; document.body.classList.add('cooking'); actBtn.classList.add('off');
   const pend = G.customers.filter((c) => c.state === 'waitFood' && !c.cooked);
   Object.assign(CK, { forId: pend[0] ? pend[0].id : null, step: 0, noodle: null, boil: 0, q: null, boiling: false, shakes: 0, broth: 0, pouring: false, bq: null, spill: false });
   CK.items.clear(); CK.herbs.clear();
@@ -465,7 +480,7 @@ function paintChars() { document.querySelectorAll('#chars .ch').forEach((b) => b
 paintChars();
 $('#bStart').addEventListener('click', () => {
   SFX.initAudio();
-  $('#start').hidden = true; $('#hud').hidden = false; mode = 'play';
+  $('#start').hidden = true; $('#hud').hidden = false; mode = 'play'; W.setDiorama(false);
   G.startNight(); attachCarry(); pAnim.set('stand');
   try { if (!localStorage.getItem('hutieugo_how')) { localStorage.setItem('hutieugo_how', '1'); $('#how').hidden = false; mode = 'pause'; } } catch (e) { /* bỏ qua */ }
   setTimeout(() => G.running && !G.customers.length && G.spawn('student'), 1200);
@@ -478,7 +493,7 @@ $('#bReset').addEventListener('click', () => {
   if (!confirm('Xoá tiến độ (tiền, kho, nâng cấp) và chơi lại từ đêm 1?')) return;
   Object.assign(S, defaultSave(), { char: S.char }); writeSave(S); G.applyUpgrades(); paintChars(); toast('Đã chơi lại từ đầu');
 });
-function openPause() { mode = 'pause'; $('#pause').hidden = false; paintQ(); }
+function openPause() { releaseInput(); mode = 'pause'; $('#pause').hidden = false; paintQ(); }
 function resume() { $('#pause').hidden = true; mode = 'play'; }
 $('#bPause').addEventListener('click', openPause);
 $('#bResume').addEventListener('click', resume);
@@ -494,7 +509,7 @@ $('#bStockOk').addEventListener('click', () => { $('#stockScr').hidden = true; i
 
 let shopTab = 'ing', lastSum = null;
 function showSummary(N) {
-  mode = 'sum'; lastSum = N; $('#hud').hidden = true; $('#cook').hidden = true;
+  releaseInput(); mode = 'sum'; lastSum = N; $('#hud').hidden = true; $('#cook').hidden = true;
   const dr = N.repEnd - N.repStart;
   $('#sumT').textContent = `🌙 Hết ngày ${S.night - 1}!`;
   $('#sumStat').innerHTML = `<span>🍜 Khách đã phục vụ</span><b>${N.served}${N.perfect ? ` (⭐ ${N.perfect} hoàn hảo)` : ''}</b>
@@ -530,16 +545,23 @@ $('#bNext').addEventListener('click', () => {
 
 // ---------------------------------------------------------------- vòng lặp
 function camUpdate(dt) {
-  let tx, ty, tz, yaw = cam.yaw, pitch = cam.pitch, dist = cam.dist;
-  if (mode === 'title') { const t = performance.now() / 1000; yaw = Math.sin(t * 0.12) * 0.55 - 0.25; pitch = 0.28; dist = 5.6; tx = -0.6; ty = 1.2; tz = -1.4; }
+  let tx, ty, tz, yaw = cam.yaw, pitch = cam.pitch, dist = cam.dist, fov = innerWidth < innerHeight ? 58 : 45;
+  if (mode === 'title') { // góc nhìn mô hình diorama như ảnh mẫu (nhìn chéo từ trái, ống kính dài)
+    const t = performance.now() / 1000; yaw = -0.62 + Math.sin(t * 0.25) * 0.06; pitch = 0.5; fov = innerWidth < innerHeight ? 34 : 24;
+    dist = innerWidth < innerHeight ? 21 : 17.5;
+    const side = innerWidth > 820 ? -1.5 : 0; // dời mô hình sang phải nhường chỗ thẻ tiêu đề
+    tx = 0.9 + Math.cos(yaw) * side; ty = innerWidth < innerHeight ? 0.2 : 1.1; tz = -0.6 - Math.sin(yaw) * side;
+    if (cam.titleSnap !== false) { cam.tx = tx; cam.ty = ty; cam.tz = tz; cam.cy = yaw; cam.cp = pitch; cam.cd = dist; cam.titleSnap = false; }
+  }
   else if (mode === 'cook') { tx = player.position.x; ty = 1.1; tz = player.position.z - 0.4; dist = Math.min(dist, 3.6); pitch = Math.max(pitch, 0.5); }
   else { tx = player.position.x; ty = 1.0; tz = player.position.z; }
+  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 5 + (mode === 'title' ? 1 : 0)); camera.updateProjectionMatrix(); }
   const k = 1 - Math.exp(-dt * 6);
   cam.tx += (tx - cam.tx) * k; cam.ty += (ty - cam.ty) * k; cam.tz += (tz - cam.tz) * k;
   cam.cy = cam.cy ?? yaw; cam.cp = cam.cp ?? pitch; cam.cd = cam.cd ?? dist;
   cam.cy += (yaw - cam.cy) * k; cam.cp += (pitch - cam.cp) * k; cam.cd += (dist - cam.cd) * k;
   camera.position.set(cam.tx + Math.sin(cam.cy) * Math.cos(cam.cp) * cam.cd, cam.ty + Math.sin(cam.cp) * cam.cd, cam.tz + Math.cos(cam.cy) * Math.cos(cam.cp) * cam.cd);
-  camera.position.z = Math.max(camera.position.z, -2.9); camera.position.y = Math.max(camera.position.y, 0.4);
+  if (mode !== 'title') { camera.position.z = Math.max(camera.position.z, -1.85); camera.position.y = Math.max(camera.position.y, 0.4); }
   camera.lookAt(cam.tx, cam.ty, cam.tz);
 }
 let tAll = 0;
@@ -572,7 +594,7 @@ function step(dt) {
 }
 let last = performance.now(), hudT = 0;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
   step(dt);
   camUpdate(dt);
   if (composer) composer.render(); else renderer.render(scene, camera);
@@ -592,7 +614,7 @@ requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- tay cầm kiểm thử
 window.HTG = {
-  G, W, S, Q, scene, camera, cam,
+  G, W, S, Q, scene, camera, cam, keys, joy,
   get mode() { return mode; },
   get player() { return player; },
   get act() { return curAct; },

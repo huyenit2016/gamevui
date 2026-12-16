@@ -2,6 +2,7 @@
 // Toàn bộ hình khối + texture vẽ bằng code (canvas), không tải tài sản ngoài.
 import * as THREE from 'three';
 import { mat, makeBowl } from './char.js';
+import { buildFacade, buildCart, makeStool, buildTable, makeVespa, makeSignPole, buildBase, scatterPavers } from './diorama.js';
 
 const SR = THREE.SRGBColorSpace;
 function canvas(w, h, draw) {
@@ -92,6 +93,16 @@ function pavers() {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 3.4); return t;
   })());
 }
+function concrete() {
+  return TEX.conc || (TEX.conc = (() => {
+    const t = canvas(256, 256, (x, w) => {
+      x.fillStyle = '#5e5c5a'; x.fillRect(0, 0, w, w);
+      for (let i = 0; i < 2500; i++) { const v = 70 + rnd() * 40; x.fillStyle = `rgba(${v},${v - 2},${v - 4},.35)`; x.fillRect(rnd() * w, rnd() * w, 2, 2); }
+      x.strokeStyle = 'rgba(30,30,30,.35)'; x.lineWidth = 2; x.strokeRect(0, 0, w, w);
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 2.7); return t;
+  })());
+}
 function windowsTex(seed) {
   return canvas(256, 512, (x, w, h) => {
     let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -124,45 +135,30 @@ export function buildWorld(scene, Q) {
   const W = { colliders: [], seats: [], tables: [], movers: [], steam: null, lamps: [], anchors: {} };
   scene.background = new THREE.Color('#0b1020');
   scene.fog = new THREE.Fog('#0b1020', 14, 38);
-  W.farMats = []; W.sky = makeSky(scene);
+  W.farMats = []; W.sky = makeSky(scene); W.extras = [];
 
   // ---- mặt đất
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 6.8), new THREE.MeshStandardMaterial({ map: pavers(), roughness: 0.85 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 6.8), new THREE.MeshStandardMaterial({ map: concrete(), roughness: 0.85 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -0.6); ground.receiveShadow = true; scene.add(ground);
+  let mk = scene.children.length;
   const curb = box(scene, 40, 0.16, 0.25, mat('#8d8a84', { roughness: 0.8 }), 0, 0.03, 2.82, false);
   curb.position.y = 0.0;
   const road = new THREE.Mesh(new THREE.PlaneGeometry(60, 8), new THREE.MeshStandardMaterial({ map: asphalt(), roughness: 0.45, metalness: 0.15, color: '#9aa0aa' }));
   road.rotation.x = -Math.PI / 2; road.position.set(0, -0.08, 6.9); road.receiveShadow = true; scene.add(road);
   for (let i = -14; i <= 14; i++) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.12), mat('#e9e4d0', { roughness: 0.6 })); d.rotation.x = -Math.PI / 2; d.position.set(i * 2.2, -0.07, 6.9); scene.add(d); }
   const farWalk = new THREE.Mesh(new THREE.PlaneGeometry(60, 3), mat('#3a3836')); farWalk.rotation.x = -Math.PI / 2; farWalk.position.set(0, 0, 12.4); scene.add(farWalk);
+  W.extras.push(...scene.children.slice(mk));
   W.colliders.push({ x0: -30, x1: 30, z0: 2.7, z1: 30 }); // không cho xuống đường
+  W.pavers = scatterPavers(scene, rnd);
 
   // ---- dãy nhà phía sau
   const wallZ = -3.4;
-  // nhà chính: tường gạch men + cột xanh + gờ mái
-  const tm = new THREE.MeshStandardMaterial({ map: tiles(), roughness: 0.35 });
-  tm.map.wrapS = tm.map.wrapT = THREE.RepeatWrapping;
-  const mkTiles = (w, h, x, y) => { const g = new THREE.PlaneGeometry(w, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 1.2, uv.getY(i) * h / 1.2); const o = new THREE.Mesh(g, tm); o.position.set(x, y, wallZ + 0.01); o.receiveShadow = true; scene.add(o); return o; };
-  mkTiles(1.4, 3.0, -1.95, 1.5); mkTiles(1.4, 3.0, 1.95, 1.5); mkTiles(2.5, 0.75, 0, 2.62);
-  box(scene, 0.35, 3.3, 0.5, mat('#5b86b0', { roughness: 0.6 }), -2.82, 1.65, wallZ + 0.1); // cột xanh
-  box(scene, 6.2, 0.22, 0.75, mat('#9fb3c2', { roughness: 0.5 }), 0, 3.12, wallZ + 0.2); // gờ mái
-  box(scene, 6.0, 0.08, 0.6, mat('#b8c8d4'), 0, 3.25, wallZ + 0.15);
-  // cửa: lòng nhà sáng vàng ấm
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.25), new THREE.MeshStandardMaterial({ color: '#3b2516', emissive: '#ffb062', emissiveIntensity: 0.35, roughness: 1 }));
-  door.position.set(0, 1.12, wallZ - 0.4); scene.add(door);
-  box(scene, 2.6, 0.05, 0.4, mat('#6b4a32'), 0, 0.02, wallZ - 0.2, false);
-  [-1, 1].forEach((s) => box(scene, 0.05, 2.25, 0.4, mat('#d9d2c4'), s * 1.25, 1.12, wallZ - 0.2, false));
-  const inLight = new THREE.PointLight('#ffb06a', 6, 6, 1.6); inLight.position.set(0, 1.9, wallZ - 0.2); scene.add(inLight);
-  // biển hiệu quán
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.42), new THREE.MeshStandardMaterial({ map: signTex('HỦ TIẾU GÕ', 'Nam Vang · Bò viên · Mì hoành thánh'), emissive: '#ffffff', emissiveMap: null, emissiveIntensity: 0.0, roughness: 0.6 }));
-  sg.position.set(0, 2.62, wallZ + 0.03); scene.add(sg);
-  [-1, 1].forEach((s) => { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshStandardMaterial({ map: signTex('Phúc', null, '#c62828', '#ffd76a', 128, 128) })); d.position.set(s * 1.3, 2.62, wallZ + 0.03); d.rotation.z = Math.PI / 4; scene.add(d); });
-  // số nhà + đồng hồ điện + ống nước
-  const num = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.2), new THREE.MeshStandardMaterial({ map: signTex('57/12', null, '#1f3f9a', '#ffffff', 256, 120) })); num.position.set(1.55, 2.25, wallZ + 0.03); scene.add(num);
-  box(scene, 0.3, 0.36, 0.12, mat('#e2c23a', { roughness: 0.5 }), -2.25, 1.75, wallZ + 0.07);
-  box(scene, 0.18, 0.08, 0.02, mat('#2a2a2a'), -2.25, 1.78, wallZ + 0.135);
-  cyl(scene, 0.035, 0.035, 2.2, mat('#d07a2c'), -2.15, 0.6, wallZ + 0.09, 10);
-  cyl(scene, 0.045, 0.045, 2.9, mat('#8c8f94', { metalness: 0.5, roughness: 0.4 }), -2.45, 1.4, wallZ + 0.1, 10);
+  // nhà chính: mặt tiền gạch men nổi khối + cột xanh + gờ mái, xe hủ tiếu nằm trong ô cửa (theo ảnh mẫu)
+  W.facade = buildFacade(scene, W, { front: -2.0, back: wallZ, x0: -2.3, x1: 2.7, height: 3.3, openH: 2.7, opening: 1.35 });
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(2.56, 2.65), new THREE.MeshStandardMaterial({ color: '#3b2516', emissive: '#ffb062', emissiveIntensity: 0.35, roughness: 1 }));
+  door.position.set(0, 1.33, wallZ + 0.01); scene.add(door);
+  const inLight = new THREE.PointLight('#ffb06a', 5, 5, 1.6); inLight.position.set(0, 2.1, wallZ + 0.5); scene.add(inLight);
+  mk = scene.children.length;
   // tầng trên: ban công + cửa sổ sáng
   box(scene, 6.0, 2.6, 0.3, mat('#d8cdb5', { roughness: 0.9 }), 0, 4.6, wallZ - 0.6);
   const win = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), new THREE.MeshStandardMaterial({ color: '#2a1d12', emissive: '#ffcf8a', emissiveIntensity: 0.55 })); win.position.set(-1.2, 4.6, wallZ - 0.44); scene.add(win);
@@ -170,7 +166,7 @@ export function buildWorld(scene, Q) {
   box(scene, 2.4, 0.04, 0.05, mat('#2b2b2b'), 0.6, 4.15, wallZ + 0.12);
   // nhà bên trái: tạp hoá cửa cuốn kéo nửa
   const leftX = -6.6;
-  box(scene, 7.2, 5.8, 0.4, mat('#c9b89a', { roughness: 0.9 }), leftX, 2.9, wallZ - 0.3);
+  box(scene, 7.9, 5.8, 0.4, mat('#c9b89a', { roughness: 0.9 }), -6.25, 2.9, wallZ - 0.3);
   const sh1 = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.4), new THREE.MeshStandardMaterial({ map: shutter(), roughness: 0.6, metalness: 0.3 })); sh1.position.set(leftX, 2.45, wallZ - 0.08); scene.add(sh1);
   const shopIn = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.75), new THREE.MeshStandardMaterial({ color: '#2b3a32', emissive: '#d9f2e0', emissiveIntensity: 0.25 })); shopIn.position.set(leftX, 0.87, wallZ - 0.1); scene.add(shopIn);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) box(scene, 0.25 + rnd() * 0.2, 0.25, 0.25, mat(['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#e67e22'][(i + j) % 5]), leftX - 2 + i * 1.3, 0.3 + j * 0.45, wallZ + 0.2, false);
@@ -179,7 +175,7 @@ export function buildWorld(scene, Q) {
   const ng = new THREE.PointLight('#62ffb0', 3, 5, 1.8); ng.position.set(leftX, 3.0, wallZ + 0.6); scene.add(ng);
   // nhà bên phải: tường sơn xanh, cửa sắt, chậu cây
   const rightX = 6.6;
-  box(scene, 7.2, 6.0, 0.4, mat('#4f7f8c', { roughness: 0.85 }), rightX, 3.0, wallZ - 0.3);
+  box(scene, 7.5, 6.0, 0.4, mat('#4f7f8c', { roughness: 0.85 }), 6.45, 3.0, wallZ - 0.3);
   const gate = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.3), mat('#2b3036', { metalness: 0.5, roughness: 0.5 })); gate.position.set(rightX - 0.5, 1.15, wallZ - 0.08); scene.add(gate);
   for (let i = 0; i < 12; i++) box(scene, 0.03, 2.3, 0.04, mat('#5d646c', { metalness: 0.6, roughness: 0.4 }), rightX - 1.6 + i * 0.2, 1.15, wallZ - 0.04, false);
   const winR = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), new THREE.MeshStandardMaterial({ color: '#1b2430', emissive: '#bfe0ff', emissiveIntensity: 0.25 })); winR.position.set(rightX + 2, 4.3, wallZ - 0.08); scene.add(winR);
@@ -198,6 +194,7 @@ export function buildWorld(scene, Q) {
     b.position.set(-21 + i * 6, h / 2, 14); b.rotation.y = Math.PI; scene.add(b);
   }
 
+  W.extras.push(...scene.children.slice(mk)); mk = scene.children.length;
   // ---- dây điện chằng chịt
   const wireM = new THREE.LineBasicMaterial({ color: '#0a0a0a' });
   for (let k = 0; k < 9; k++) {
@@ -217,70 +214,32 @@ export function buildWorld(scene, Q) {
   scene.add(sl, sl.target); W.colliders.push({ x0: lampX - 0.15, x1: lampX + 0.15, z0: 2.2, z1: 2.5 });
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#ffcf8a', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.copy(head.position); halo.scale.set(2.2, 2.2, 1); scene.add(halo);
 
-  // ---- xe hủ tiếu gõ (trước cửa)
-  const cart = new THREE.Group(); cart.position.set(0, 0, -2.25); scene.add(cart); W.cart = cart;
-  const woodM = new THREE.MeshStandardMaterial({ map: wood(), roughness: 0.55 });
-  box(cart, 1.9, 0.62, 0.78, woodM, 0, 0.52, 0);           // thân tủ dưới
-  box(cart, 2.0, 0.05, 0.86, steel(), 0, 0.85, 0.02);       // mặt inox
-  for (let i = 0; i < 3; i++) box(cart, 0.58, 0.48, 0.02, mat('#5e1e14', { roughness: 0.5 }), -0.62 + i * 0.62, 0.52, 0.4, false); // ô cửa tủ
-  [[-0.7, 0.42], [0.7, 0.42]].forEach(([x]) => { const w = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 10, 24), mat('#1a1a1a', { roughness: 0.8 })); w.position.set(x, 0.22, 0.43); w.castShadow = true; cart.add(w); cyl(cart, 0.06, 0.06, 0.06, steel(), x, 0.22, 0.43).rotation.x = Math.PI / 2; });
-  box(cart, 0.05, 0.05, 0.9, steel(), 1.1, 0.75, 0); // tay đẩy
-  // tủ kính có tranh
-  [-1, 0, 1].forEach((i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.44), new THREE.MeshStandardMaterial({ map: painted(i * 91 + 300), roughness: 0.2, emissive: '#ffffff', emissiveMap: painted(i * 91 + 300), emissiveIntensity: 0.18 })); p.position.set(i * 0.62, 1.42, -0.34); cart.add(p); });
-  [-0.95, -0.31, 0.31, 0.95].forEach((x) => box(cart, 0.04, 1.32, 0.04, mat('#5a1d12', { roughness: 0.5 }), x, 1.52, -0.33));
-  [-0.95, 0.95].forEach((x) => box(cart, 0.04, 1.32, 0.04, mat('#5a1d12'), x, 1.52, 0.38));
-  box(cart, 1.96, 0.04, 0.04, mat('#5a1d12'), 0, 1.66, -0.33);
-  // mái che + diềm lượn sóng
-  const roof = box(cart, 2.2, 0.06, 1.05, new THREE.MeshStandardMaterial({ map: wood('#8a2d1f'), roughness: 0.5 }), 0, 2.2, 0.02); roof.rotation.x = 0.06;
-  const valShape = new THREE.Shape(); valShape.moveTo(-1.1, 0); valShape.lineTo(1.1, 0); valShape.lineTo(1.1, -0.12);
-  for (let i = 10; i >= 0; i--) { const x = -1.1 + i * 0.22; valShape.quadraticCurveTo(x + 0.11, -0.26, x, -0.12); }
-  const valM = new THREE.MeshStandardMaterial({ color: '#8f2416', roughness: 0.6, side: THREE.DoubleSide });
-  const val = new THREE.Mesh(new THREE.ShapeGeometry(valShape), valM); val.position.set(0, 2.18, 0.56); cart.add(val);
-  const valB = val.clone(); valB.position.z = -0.52; cart.add(valB);
+  W.extras.push(...scene.children.slice(mk));
+  // ---- xe hủ tiếu gõ (trong ô cửa)
+  const cart = buildCart(scene, W, Q); W.cart = cart;
   // bóng đèn treo + đèn sáng ấm có đổ bóng
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), new THREE.MeshStandardMaterial({ color: '#fff2c8', emissive: '#ffd27a', emissiveIntensity: 4 })); bulb.position.set(0, 2.02, 0.3); cart.add(bulb);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), new THREE.MeshStandardMaterial({ color: '#fff2c8', emissive: '#ffd27a', emissiveIntensity: 4 })); bulb.position.set(0, 2.16, 0.22); cart.add(bulb);
   const bh = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#ffcf80', transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); bh.scale.set(1.1, 1.1, 1); bulb.add(bh);
-  const cl = new THREE.SpotLight('#ffc477', 38, 9, 1.05, 0.6, 1.3); cl.position.set(0, 2.0, 0.7); cl.target.position.set(0.8, 0, 2.6);
+  const cl = new THREE.SpotLight('#ffc477', 38, 9, 1.05, 0.6, 1.3); cl.position.set(0, 2.15, 0.75); cl.target.position.set(0.8, 0, 2.6);
   cl.castShadow = Q.shadows; cl.shadow.mapSize.set(Q.level >= 2 ? 2048 : 1024, Q.level >= 2 ? 2048 : 1024); cl.shadow.bias = -0.0004; cl.shadow.radius = 4;
   cart.add(cl, cl.target); W.cartLight = cl;
   const fill = new THREE.PointLight('#ffb067', 5, 5, 1.6); fill.position.set(0, 1.6, 0.9); cart.add(fill);
-  // nồi nước lèo + nồi nhỏ + chồng tô + chai lọ + ống đũa
-  const pot = cyl(cart, 0.27, 0.25, 0.42, mat('#e1e4e8', { metalness: 0.55, roughness: 0.25 }), -0.55, 1.08, 0.02, 28);
-  cyl(cart, 0.28, 0.28, 0.03, mat('#cfd3d8', { metalness: 0.55, roughness: 0.3 }), -0.55, 1.3, 0.02, 28);
-  cyl(cart, 0.03, 0.03, 0.05, mat('#222'), -0.55, 1.33, 0.02, 8);
-  cyl(cart, 0.17, 0.16, 0.24, mat('#e1e4e8', { metalness: 0.55, roughness: 0.28 }), -0.08, 0.99, -0.12, 24);
-  for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) { const b = makeBowl(); b.position.set(0.42 + k * 0.28, 0.875 + i * 0.045, -0.12); cart.add(b); }
-  [['#2b1a10', 0.16], ['#c0392b', 0.14], ['#e2b33a', 0.12], ['#3a2412', 0.15]].forEach(([c, h], i) => cyl(cart, 0.035, 0.04, h, mat(c, { roughness: 0.3 }), 0.12 + i * 0.09, 0.875 + h / 2, 0.22, 12));
-  cyl(cart, 0.05, 0.05, 0.14, steel(), 0.85, 0.94, 0.24, 14);
-  for (let i = 0; i < 8; i++) cyl(cart, 0.005, 0.005, 0.26, mat('#c9a26a'), 0.83 + (i % 3) * 0.02, 1.03, 0.22 + (i % 2) * 0.03, 4);
-  // khay topping (để người chơi thấy nguyên liệu)
-  const tray = [['#f08a5d', -0.25], ['#b5654a', -0.05], ['#6b4a3a', 0.15], ['#f3e6c8', 0.35], ['#3fa34d', 0.6], ['#f2f2dc', 0.8]];
-  tray.forEach(([c, x]) => { box(cart, 0.17, 0.03, 0.14, steel(), x, 0.885, 0.26, false); for (let i = 0; i < 5; i++) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(c)); o.position.set(x + (i % 3 - 1) * 0.04, 0.91, 0.26 + (i < 3 ? -0.03 : 0.03)); o.scale.y = 0.6; cart.add(o); } });
-  W.potWorld = new THREE.Vector3(-0.55, 1.35, -2.23);
-  W.cartFront = new THREE.Vector3(0, 0, -1.3); // chỗ đứng nấu
-  W.colliders.push({ x0: -1.15, x1: 1.2, z0: -2.75, z1: -1.75 });
   // hơi nước bốc lên từ nồi
   W.steam = makeSteam(scene, W.potWorld);
 
   // ---- bàn + ghế
   const TABLES = [
-    { id: 'table1', x: 2.4, z: -0.4, rot: 0.15 },
-    { id: 'table2', x: -2.5, z: -0.1, rot: -0.1 },
+    { id: 'table1', x: 2.3, z: -0.55, rot: 0.08 },
+    { id: 'table2', x: -2.2, z: 0.25, rot: -0.1 },
     { id: 'table3', x: 5.6, z: 0.3, rot: 0.3 },
   ];
   TABLES.forEach((T) => {
     const g = new THREE.Group(); g.position.set(T.x, 0, T.z); g.rotation.y = T.rot; scene.add(g); g.visible = false;
-    box(g, 1.15, 0.04, 0.7, steel(), 0, 0.72, 0);
-    [-1, 1].forEach((s) => { const l = box(g, 0.03, 0.95, 0.03, mat('#2a2a2a', { metalness: 0.6, roughness: 0.4 }), s * 0.4, 0.36, 0); l.rotation.x = 0.7; const l2 = l.clone(); l2.rotation.x = -0.7; g.add(l2); });
-    // hộp giấy ăn + lọ ớt + ống đũa
-    box(g, 0.14, 0.08, 0.1, mat('#f2d64b'), -0.38, 0.78, -0.18);
-    cyl(g, 0.03, 0.03, 0.09, mat('#c0392b', { roughness: 0.3 }), 0.4, 0.785, -0.2, 10);
-    cyl(g, 0.04, 0.04, 0.12, steel(), 0.3, 0.8, -0.22, 12);
+    buildTable(g);
     const seats = [];
     [[-0.78, 0.0], [0.78, 0.0], [0.0, 0.62]].forEach(([sx, sz], i) => {
       const st = new THREE.Group(); st.position.set(sx, 0, sz); g.add(st);
-      cyl(st, 0.17, 0.2, 0.04, redPlastic(), 0, 0.44, 0, 20);
-      const leg = cyl(st, 0.15, 0.21, 0.42, redPlastic(), 0, 0.21, 0, 20); leg.material = mat('#c8221a', { roughness: 0.5, side: THREE.DoubleSide });
+      const stool = makeStool(); stool.rotation.y = i * 0.3; st.add(stool);
       const wp = new THREE.Vector3(); st.getWorldPosition(wp);
       const face = Math.atan2(-sx, -sz) + T.rot; // nhìn vào bàn
       seats.push({ table: T.id, i, pos: wp, face, busy: null, bowlPos: new THREE.Vector3() });
@@ -291,24 +250,21 @@ export function buildWorld(scene, Q) {
   });
 
   // ---- xe tay ga vàng dựng góc trái
-  const sc = makeScooter('#f2c94c'); sc.position.set(-4.3, 0, 1.0); sc.rotation.y = 0.7; scene.add(sc);
-  W.colliders.push({ x0: -4.95, x1: -3.65, z0: 0.55, z1: 1.45 });
+  const sc = makeVespa('#f4d35e'); sc.position.set(-3.45, 0, 1.0); sc.rotation.y = 0.35; scene.add(sc); W.scooter = sc;
+  W.colliders.push({ x0: -4.2, x1: -2.95, z0: 0.35, z1: 1.45 });
 
   // ---- cột biển tên đường sọc đỏ trắng
-  const pole = new THREE.Group(); pole.position.set(4.3, 0, 2.3); scene.add(pole);
-  for (let i = 0; i < 8; i++) cyl(pole, 0.05, 0.05, 0.36, mat(i % 2 ? '#f4f4f4' : '#d0302a', { roughness: 0.5 }), 0, 0.18 + i * 0.36, 0, 12);
-  cyl(pole, 0.06, 0.06, 0.06, mat('#eee'), 0, 2.92, 0, 12);
-  const sign1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.28, 0.02), [mat('#1f3f9a'), mat('#1f3f9a'), mat('#1f3f9a'), mat('#1f3f9a'), new THREE.MeshStandardMaterial({ map: streetSign() }), new THREE.MeshStandardMaterial({ map: streetSign() })]);
-  sign1.position.set(-0.4, 2.55, 0); pole.add(sign1);
-  const sign2 = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.24, 0.6), mat('#1f3f9a')); sign2.position.set(0, 2.82, -0.3); pole.add(sign2);
+  const pole = makeSignPole(); pole.position.set(4.3, 0, 2.3); scene.add(pole);
   W.colliders.push({ x0: 4.2, x1: 4.4, z0: 2.2, z1: 2.4 });
 
+  mk = scene.children.length;
   // ---- cây me vỉa hè
   const tree = new THREE.Group(); tree.position.set(-8.6, 0, 1.6); scene.add(tree);
   cyl(tree, 0.16, 0.24, 3.6, mat('#4a3426', { roughness: 0.95 }), 0, 1.8, 0, 10);
   for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 + rnd() * 0.5, 1), mat(['#244d2b', '#2e5e33', '#1f4426'][i % 3], { flatShading: true, roughness: 0.9 })); f.position.set((rnd() - 0.5) * 2, 3.6 + rnd() * 1.2, (rnd() - 0.5) * 1.6); f.castShadow = true; tree.add(f); }
   W.colliders.push({ x0: -8.85, x1: -8.35, z0: 1.35, z1: 1.85 });
 
+  W.extras.push(...scene.children.slice(mk));
   // ---- dây đèn lồng (nâng cấp)
   const lanterns = new THREE.Group(); lanterns.visible = false; scene.add(lanterns); W.lanterns = lanterns;
   for (let i = 0; i < 9; i++) {
@@ -319,6 +275,7 @@ export function buildWorld(scene, Q) {
   }
   const lpl = new THREE.PointLight('#ff6a3d', 4, 7, 1.6); lpl.position.set(0.2, 2.5, -1.0); lanterns.add(lpl);
 
+  mk = scene.children.length;
   // ---- xe máy chạy ngoài đường
   for (let i = 0; i < 7; i++) {
     const dir = i % 2 ? -1 : 1;
@@ -327,6 +284,7 @@ export function buildWorld(scene, Q) {
     W.movers.push({ o: m, dir, speed: 5 + rnd() * 4 });
   }
 
+  W.extras.push(...scene.children.slice(mk));
   // ---- ánh sáng chung
   const hemi = new THREE.HemisphereLight('#5b6c9c', '#2a1e18', 0.55); scene.add(hemi);
   const moon = new THREE.DirectionalLight('#8fa6ff', 0.5); moon.position.set(-8, 14, 10); scene.add(moon);
@@ -341,6 +299,17 @@ export function buildWorld(scene, Q) {
   W.tarp = makeTarp(); W.tarp.visible = false; scene.add(W.tarp);
   W.rainFx = makeRain(scene, Q);
   W.wet = 0; W.lampOn = 1; W.flash = 0; W.flashT = 10;
+  W.base = buildBase(scene); W.base.visible = false;
+  const studio = new THREE.DirectionalLight('#fff1dc', 0); studio.position.set(-6, 9, 8); studio.castShadow = Q.shadows;
+  studio.shadow.mapSize.set(1024, 1024); Object.assign(studio.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); studio.shadow.bias = -0.0005; scene.add(studio);
+  W.diorama = false; W.ground = ground;
+  W.setDiorama = (on) => {
+    W.diorama = on;
+    W.extras.forEach((o) => { o.visible = !on; });
+    W.sky.visible = !on; W.base.visible = on; ground.visible = !on; W.pavers.visible = true;
+    studio.intensity = on ? 2.4 : 0; W.cartLight.intensity = on ? 12 : 38;
+    scene.background = on ? new THREE.Color('#121212') : null;
+  };
   return W;
 }
 
@@ -444,7 +413,7 @@ function makeRain(scene, Q) {
         const o = i * 6; let y = pos[o + 1] - sp[i] * dt;
         let x = pos[o] - wind * sp[i] * dt, z = pos[o + 2];
         const under = tarpOn && x > -3.6 && x < 6.8 && z > -1.7 && z < 1.4 && y < 2.6;
-        if (y < 0 || under || z < -3.3 && y < 3.2 || Math.abs(x - cx) > 15) { y = 8 + Math.random() * 2; x = cx + (Math.random() - 0.5) * 30; z = -3 + Math.random() * 15; }
+        if (y < 0 || under || (z < -1.95 && y < 3.25 && x > -3.4 && x < 3.2) || (z < -3.3 && y < 3.2) || Math.abs(x - cx) > 15) { y = 8 + Math.random() * 2; x = cx + (Math.random() - 0.5) * 30; z = -3 + Math.random() * 15; }
         pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
         pos[o + 3] = x + wind * len; pos[o + 4] = y + len; pos[o + 5] = z;
       }
@@ -476,13 +445,14 @@ export function setEnv(W, scene, h, rain, dt = 0) {
   if (W.flash > 0) { tc.lerp(C('#c9d4ff'), W.flash * 0.6); bc.lerp(C('#e6ecff'), W.flash * 0.6); }
   const U = W.sky.material.uniforms; U.top.value.copy(tc); U.bot.value.copy(bc);
   scene.fog.color.copy(bc); scene.fog.far = 38 - rain * 12; scene.fog.near = 14 - rain * 6;
+  if (W.diorama) { scene.fog.near = 60; scene.fog.far = 120; }
   // mặt trời: lặn ở hướng tây (−x) khoảng 18:05
   const alt = Math.max(-0.05, (18.1 - h) * 0.22), sd = new THREE.Vector3(-Math.cos(alt), Math.sin(alt), 0.35).normalize();
   U.sunDir.value.copy(sd); U.sunCol.value.set('#ffb070').multiplyScalar(smooth(18.35, 17.6, h) * (1 - rain));
   E.sun.position.copy(sd).multiplyScalar(40); E.sun.intensity = smooth(18.15, 17.3, h) * 2.4 * (1 - rain * 0.85);
   E.sun.color.set('#ffffff').lerp(C('#ff9a4a'), smooth(16.6, 17.9, h));
   E.hemi.color.set('#5b6c9c').lerp(C('#bcd6ff'), day); E.hemi.groundColor.set('#2a1e18').lerp(C('#7a6a58'), day);
-  E.hemi.intensity = (0.55 + day * 0.65) * (1 - rain * 0.3) + W.flash * 2.5;
+  E.hemi.intensity = (0.55 + day * 0.65) * (1 - rain * 0.3) + W.flash * 2.5 + (W.diorama ? 0.7 : 0);
   E.moon.intensity = (1 - day) * 0.5; E.street.intensity = 0.3 + (1 - day) * 0.6;
   E.sl.intensity = 60 * on; E.head.emissiveIntensity = 0.2 + 3 * on; E.halo.opacity = 0.55 * on;
   E.ng.intensity = 3 * on; E.lpl.intensity = 4 * on;

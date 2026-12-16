@@ -22,6 +22,7 @@ const SHOT = process.env.SHOT_DIR;
   };
   const A = await mk('a');
   ok('tải trang + tiêu đề', /Hủ Tiếu Gõ 3D/.test(await A.title()) && await A.isVisible('#start'));
+  ok('màn hình đầu: mô hình diorama nền tối (ẩn phố, hiện đế)', await A.evaluate(() => HTG.W.diorama && HTG.W.base.visible && !HTG.W.sky.visible && HTG.W.extras.length > 20 && HTG.W.extras.every((o) => !o.visible)));
   const meshes = await A.evaluate(() => { let n = 0; HTG.scene.traverse((o) => o.isMesh && n++); return n; });
   ok('cảnh 3D dựng đủ (nhiều mesh)', meshes > 300, meshes);
   if (SHOT) await A.screenshot({ path: SHOT + '/title.png' });
@@ -35,6 +36,12 @@ const SHOT = process.env.SHOT_DIR;
   await A.keyboard.down('d'); await A.waitForFunction((x) => HTG.player.position.x - x > 0.8, x0, { timeout: 30000 }).catch(() => {}); await A.keyboard.up('d');
   ok('đi bộ bằng phím D', (await A.evaluate(() => HTG.player.position.x)) - x0 > 0.8);
   ok('va chạm: không đi xuyên xe hủ tiếu / xuống đường', await A.evaluate(() => { HTG.tp(0, -2.2); const a = HTG.player.position.z; HTG.tp(0, 6); return (a > -1.7 || Math.abs(HTG.player.position.x) > 1.1) && HTG.player.position.z <= 2.45; }));
+  // lỗi di chuyển đã sửa
+  ok('FPS thấp (khung 0,1 s) vẫn đi đúng tốc độ 2,6 m/s', await A.evaluate(() => { HTG.tp(-6, 0.5); const x = HTG.player.position.x; HTG.keys.KeyD = true; HTG.advance(0.1, 0.1); HTG.advance(0.1, 0.1); HTG.keys.KeyD = false; const d = Math.hypot(HTG.player.position.x - x, HTG.player.position.z - 0.5); return d > 0.48 && d < 0.56; }));
+  ok('không đi xuyên ghế nhựa', await A.evaluate(() => { const st = HTG.G.activeSeats()[0].pos; HTG.tp(st.x + 0.05, st.z + 0.05); return Math.hypot(HTG.player.position.x - st.x, HTG.player.position.z - st.z) > 0.44; }));
+  ok('đi thẳng vào tường/ô cửa không lọt vào trong', await A.evaluate(() => { const y0 = HTG.cam.yaw; HTG.cam.yaw = 0; const res = []; for (const x of [-2.0, -1.35, 1.4, 2.2, 0]) { HTG.tp(x, -1.0); HTG.keys.KeyW = true; HTG.advance(2); HTG.keys.KeyW = false; res.push(HTG.player.position.z); } HTG.cam.yaw = y0; return res.every((z) => z > -1.95); }));
+  ok('mở bảng nấu khi đang giữ cần → thả cần, đóng bảng không tự đi', await A.evaluate(() => { HTG.tp(0.2, -1.3); HTG.joy.x = 1; HTG.joy.id = 9; HTG.openCook(); const r = HTG.joy.x === 0 && HTG.joy.id === null; HTG.closeCook(); const x = HTG.player.position.x; HTG.advance(0.5); return r && Math.abs(HTG.player.position.x - x) < 1e-6; }));
+  ok('vào chơi: tắt mô hình diorama, hiện phố', await A.evaluate(() => !HTG.W.diorama && !HTG.W.base.visible && HTG.W.extras.every((o) => o.visible)));
   // khách tới, ngồi xuống, gọi món
   await A.evaluate(() => { HTG.G.customers.slice().forEach((c) => HTG.G.remove(c)); HTG.G.spawnT = 999; window.c1 = HTG.spawn('student'); c1.order = { dish: 'namvang', extra: 'nohanh', extraT: 'không hành' }; HTG.advance(14); });
   ok('khách đi tới ghế và gọi món', await A.evaluate(() => c1.state === 'waitOrder' && Math.hypot(c1.root.position.x - c1.seat.pos.x, c1.root.position.z - c1.seat.pos.z) < 0.05));
