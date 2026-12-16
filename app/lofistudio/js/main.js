@@ -32,12 +32,12 @@ const DEFAULT = () => ({
   effects: Object.entries(EFFECTS).map(([kind, d], i) => ({ kind, on: ['rain', 'droplets', 'dust'].includes(kind), intensity: kind === 'rain' ? 0.7 : 0.5, opacity: kind === 'dust' ? 0.55 : 0.8, region: d.region, rect: null, seed: i + 1 })),
   lights: Object.keys(LIGHTS).map((kind) => ({ kind, on: kind === 'lightning' || kind === 'lamp', strength: kind === 'lightning' ? 0.7 : 0.7, region: LIGHTS[kind].region, rect: null, seed: 3 })),
   logo: { on: true, text: 'huyenit', tag: 'CODE • CREATE • INSPIRE', tagOn: true, color: '#B98CFF', size: 0.034, pos: 'top_left', opacity: 0.88, glow: 1 },
-  countdown: { on: true, format: 'HH:MM:SS', pos: 'bottom_right', size: 0.05, color: '#E9DDFF', glow: 1, opacity: 0.95, bg: 0.2, seconds: 0 },
+  countdown: { on: true, mode: 'timer', work: 25, brk: 5, bell: true, format: 'HH:MM:SS', pos: 'bottom_right', size: 0.05, color: '#E9DDFF', glow: 1, opacity: 0.95, bg: 0.2, seconds: 0 },
   title: { on: false, text: 'Rainy Night · Study With Me', start: 0.5, dur: 6, pos: 'center', size: 0.065, color: '#F4F4FF', glow: 0.6 },
   fade: { in: 1.5, out: 2 },
   audio: {
     music: { on: true, in: 0, out: 0, loop: true, xf: 2, fadeIn: 2, fadeOut: 3, vol: 0.8 },
-    amb: { rain: 0.45, rain_heavy: 0, wind: 0, ocean: 0, fireplace: 0, night: 0 },
+    amb: { rain: 0.45, rain_heavy: 0, wind: 0, ocean: 0, fireplace: 0, night: 0, vinyl: 0, cafe: 0, keyboard: 0 },
     thunder: 0.8, eqLow: 0, eqMid: 0, eqHigh: 0, reverb: 0.15, comp: true, normalize: true, fadeIn: 2, fadeOut: 3,
   },
   out: { format: '1080p', duration: 120 },
@@ -49,6 +49,10 @@ const TEMPLATES = {
   'Tuyết rơi': (s) => { on(s, ['snow', 'dust']); lights(s, ['lamp']); amb(s, { wind: 0.3 }); },
   'Lò sưởi': (s) => { on(s, ['embers', 'dust']); lights(s, ['fire']); amb(s, { fireplace: 0.6 }); },
   'Biển đêm': (s) => { on(s, ['shimmer']); lights(s, []); amb(s, { ocean: 0.5 }); },
+  'Quán cà phê': (s) => { on(s, ['steam', 'dust']); lights(s, ['lamp']); amb(s, { cafe: 0.5, rain: 0.2 }); },
+  'Đêm sao': (s) => { on(s, ['stars', 'fireflies']); lights(s, []); amb(s, { night: 0.4, wind: 0.12 }); },
+  'Góc học bài': (s) => { on(s, ['rain', 'dust']); lights(s, ['lamp']); amb(s, { rain: 0.3, keyboard: 0.3 }); },
+  'Pomodoro 4+1': (s) => { on(s, ['rain', 'dust']); lights(s, ['lamp']); amb(s, { rain: 0.3, vinyl: 0.15 }); Object.assign(s.countdown, { on: true, mode: 'pomodoro', work: 4, brk: 1, bell: true }); s.out.duration = 600; },
   'Đom đóm': (s) => { on(s, ['fireflies']); lights(s, ['lamp']); amb(s, { night: 0.4 }); },
 };
 function fx(s, k) { return s.effects.find((e) => e.kind === k); }
@@ -177,7 +181,8 @@ function currentRegionFrame() {
 
 function mixKey() {
   const li = st.lights.find((l) => l.kind === 'lightning');
-  return JSON.stringify([st.audio, li.on, li.seed, musicName, musicBuf && musicBuf.duration, D()]);
+  const cd = st.countdown;
+  return JSON.stringify([st.audio, cd.on, cd.mode, cd.work, cd.brk, cd.bell, li.on, li.seed, musicName, musicBuf && musicBuf.duration, D()]);
 }
 async function getMix() {
   const k = mixKey();
@@ -265,7 +270,7 @@ function onInput(e) {
   const out = el.parentElement.querySelector('.val');
   if (out && el.type === 'range') out.textContent = fmtVal(el.dataset.f, v);
   if (path.startsWith('audio') || path.startsWith('lights')) mixCache.key = '';
-  if (el.dataset.rerender) el.dataset.rerender === 'fx' ? renderFxTab() : renderAudioTab();
+  if (el.dataset.rerender) ({ fx: renderFxTab, audio: renderAudioTab, text: renderTextTab }[el.dataset.rerender] || renderAudioTab)();
   rebuild(); save();
 }
 document.addEventListener('input', onInput);
@@ -276,6 +281,7 @@ function fmtVal(f, v) {
   if (f === 'db') return (v > 0 ? '+' : '') + v.toFixed(1);
   if (f === 's') return v.toFixed(1) + 's';
   if (f === 't') return fmt(v);
+  if (f === 'm') return v + ' phút';
   return String(v);
 }
 const rng = (label, path, min, max, step, f = 'pct', extra = '') => {
@@ -302,7 +308,7 @@ function renderSceneTab() {
       <p class="small">${st.scene.window ? 'Mưa, tuyết, tia chớp chỉ hiện trong vùng này.' : '<span class="warn">Chưa có vùng cửa sổ: hiệu ứng tạm phủ nửa trên khung. Hãy vẽ vùng để mưa không đè lên cả phòng.</span>'}</p>
       <button class="btn wide" id="drawwin">✎ ${st.scene.window ? 'Vẽ lại vùng cửa sổ' : 'Vẽ vùng cửa sổ'}</button>
     </div>
-    ${sel('Chuyển động', 'scene.motion', [['none', 'Ảnh tĩnh'], ['breathe', 'Máy quay trôi nhẹ']])}
+    ${sel('Chuyển động', 'scene.motion', [['none', 'Ảnh tĩnh'], ['breathe', 'Máy quay trôi nhẹ'], ['zoom', 'Zoom chậm vào giữa']])}
     <div class="sec"><h4>Hoặc dùng ảnh mẫu</h4>
       <div class="thumbs">${SAMPLES.map((s) => `<button data-smp="${s.id}" class="${st.scene.src === 'sample' && st.scene.sample === s.id ? 'on' : ''}" title="${esc(s.name)}"><img src="img/${s.id}.webp" alt="${esc(s.name)}" loading="lazy"></button>`).join('')}</div>
     </div>`;
@@ -406,13 +412,18 @@ function renderTextTab() {
     </div>
     <div class="sec"><h4>Đồng hồ đếm ngược</h4>
       ${swc('Hiện đồng hồ', 'countdown.on')}
-      ${sel('Định dạng', 'countdown.format', [['HH:MM:SS', 'HH:MM:SS'], ['MM:SS', 'MM:SS']])}
+      ${sel('Chế độ', 'countdown.mode', [['timer', 'Đếm ngược hết video'], ['pomodoro', 'Pomodoro (tập trung / nghỉ)']], 'data-rerender="text"')}
+      ${st.countdown.mode === 'pomodoro' ? `
+        ${rng('Tập trung', 'countdown.work', 0.5, 60, 0.5, 'm')}
+        ${rng('Nghỉ giải lao', 'countdown.brk', 0.5, 30, 0.5, 'm')}
+        ${swc('Chuông nhẹ khi đổi giai đoạn', 'countdown.bell')}
+        <p class="small">Video tối đa 10 phút nên hãy chọn chu kỳ ngắn (ví dụ 4 + 1 phút) để thấy đủ cả giờ tập trung lẫn giờ nghỉ.</p>` : sel('Định dạng', 'countdown.format', [['HH:MM:SS', 'HH:MM:SS'], ['MM:SS', 'MM:SS']])}
       ${sel('Vị trí', 'countdown.pos', pos)}
       ${rng('Cỡ', 'countdown.size', 0.02, 0.25, 0.005)}
       ${rng('Phát sáng', 'countdown.glow', 0, 2, 0.05)}
       ${rng('Nền mờ phía sau', 'countdown.bg', 0, 0.9, 0.05)}
       ${col('Màu', 'countdown.color')}
-      <p class="small">Đồng hồ đếm từ thời lượng video về 00:00:00, cập nhật theo từng khung hình.</p>
+      <p class="small">${st.countdown.mode === 'pomodoro' ? 'Đồng hồ chạy theo từng vòng tập trung → nghỉ, đổi màu xanh khi nghỉ.' : 'Đồng hồ đếm từ thời lượng video về 00:00:00, cập nhật theo từng khung hình.'}</p>
     </div>
     <div class="sec"><h4>Tiêu đề</h4>
       ${swc('Hiện tiêu đề', 'title.on')}
@@ -445,10 +456,69 @@ function renderRight() {
   const w = $('#durwarn');
   w.hidden = D() <= 300;
   w.textContent = 'Video dài trên 5 phút: xuất lâu hơn và dùng nhiều RAM (file nằm trong bộ nhớ cho tới khi tải về).';
-  document.querySelectorAll('[data-tpl]').forEach((b) => (b.onclick = () => { TEMPLATES[b.dataset.tpl](st); mixCache.key = ''; renderFxTab(); renderAudioTab(); rebuild(); save(); toast('Đã áp dụng mẫu “' + b.dataset.tpl + '”'); }));
+  document.querySelectorAll('[data-tpl]').forEach((b) => (b.onclick = () => { TEMPLATES[b.dataset.tpl](st); if (playhead > D()) playhead = 0; mixCache.key = ''; stop(); renderFxTab(); renderAudioTab(); renderTextTab(); renderRight(); rebuild(); save(); toast('Đã áp dụng mẫu “' + b.dataset.tpl + '”'); }));
   document.querySelectorAll('[data-fmt]').forEach((b) => (b.onclick = () => { st.out.format = b.dataset.fmt; renderRight(); rebuild(); save(); }));
   document.querySelectorAll('[data-dur]').forEach((b) => (b.onclick = () => setDur(+b.dataset.dur)));
 }
+// ---- mẫu của tôi (lưu thiết lập hiệu ứng/âm/chữ, không gồm ảnh nền và thời lượng) + lưu/mở dự án
+const TPL_KEY = 'lofistudio_tpls', TPL_PARTS = ['effects', 'lights', 'logo', 'countdown', 'title', 'fade', 'audio'];
+function loadTpls() { try { const a = JSON.parse(localStorage.getItem(TPL_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && typeof x.name === 'string' && x.st && typeof x.st === 'object').slice(0, 12) : []; } catch (_) { return []; } }
+function saveTpls(a) { try { localStorage.setItem(TPL_KEY, JSON.stringify(a)); } catch (_) {} }
+/** Gộp b vào a nhưng chỉ nhận giá trị đúng kiểu của mặc định (dữ liệu từ file/localStorage không đáng tin). */
+function safeMerge(a, b) {
+  if (Array.isArray(a)) return Array.isArray(b) ? a.map((x, i) => (i in b ? safeMerge(x, b[i]) : x)) : a;
+  if (a && typeof a === 'object') { const o = { ...a }; if (b && typeof b === 'object') for (const k of Object.keys(a)) if (k in b) o[k] = safeMerge(a[k], b[k]); return o; }
+  if (a === null) return Array.isArray(b) && b.length === 4 && b.every((n) => typeof n === 'number' && isFinite(n)) ? b : a;
+  if (typeof a === 'number') return typeof b === 'number' && isFinite(b) ? b : a;
+  if (typeof a === 'string') return typeof b === 'string' ? b.slice(0, 200) : a;
+  if (typeof a === 'boolean') return typeof b === 'boolean' ? b : a;
+  return a;
+}
+function applySettings(src, parts) {
+  const base = safeMerge(DEFAULT(), src);
+  for (const k of parts) st[k] = base[k];
+  mixCache.key = ''; renderFxTab(); renderAudioTab(); renderTextTab(); renderSceneTab(); renderRight(); rebuild(); save();
+}
+function renderMyTpls() {
+  const a = loadTpls();
+  $('#mytpls').innerHTML = a.map((t, i) => `<span class="chip mine"><button data-mt="${i}" class="lnk">★ ${esc(t.name)}</button><button data-mtdel="${i}" class="lnk x" title="Xoá mẫu" aria-label="Xoá mẫu ${esc(t.name)}">✕</button></span>`).join('');
+  document.querySelectorAll('[data-mt]').forEach((b) => (b.onclick = () => { const t = loadTpls()[+b.dataset.mt]; if (t) { applySettings(t.st, TPL_PARTS); toast('Đã áp dụng mẫu “' + t.name + '”'); } }));
+  document.querySelectorAll('[data-mtdel]').forEach((b) => (b.onclick = () => { const a2 = loadTpls(); a2.splice(+b.dataset.mtdel, 1); saveTpls(a2); renderMyTpls(); }));
+}
+$('#tplsave').onclick = () => {
+  const name = (prompt('Đặt tên cho mẫu (tối đa 24 ký tự):', '') || '').trim().slice(0, 24);
+  if (!name) return;
+  const a = loadTpls().filter((t) => t.name !== name);
+  if (a.length >= 12) { toast('Tối đa 12 mẫu, hãy xoá bớt', true); return; }
+  const o = {}; for (const k of TPL_PARTS) o[k] = JSON.parse(JSON.stringify(st[k]));
+  a.push({ name, st: o }); saveTpls(a); renderMyTpls(); toast('Đã lưu mẫu “' + name + '”');
+};
+$('#prjsave').onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: 'lofistudio', v: 2, st }, null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'lofistudio-project.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast('Đã lưu dự án (không kèm ảnh nền và nhạc)');
+};
+$('#prjopen').onclick = () => $('#fprj').click();
+$('#fprj').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    if (f.size > 1e6) throw new Error('big');
+    const j = JSON.parse(await f.text());
+    if (!j || j.app !== 'lofistudio' || !j.st || typeof j.st !== 'object') throw new Error('bad');
+    const keep = st.scene.src === 'upload' && bgImg ? st.scene : null;
+    applySettings(j.st, [...TPL_PARTS, 'scene', 'out']);
+    st.out.duration = Math.min(MAX_D, Math.max(5, Math.round(st.out.duration)));
+    if (!FORMATS[st.out.format]) st.out.format = '1080p';
+    if (st.scene.src === 'upload') { if (keep) st.scene = { ...st.scene, src: 'upload' }; else { st.scene.src = 'sample'; st.scene.sample = SAMPLES.some((x) => x.id === st.scene.sample) ? st.scene.sample : SAMPLES[0].id; } }
+    if (st.scene.src === 'sample') await setSample(st.scene.sample);
+    renderSceneTab(); renderRight(); rebuild(); save();
+    toast('Đã mở dự án' + (j.st.scene && j.st.scene.src === 'upload' && !keep ? ' (ảnh nền riêng không nằm trong file, đã dùng ảnh mẫu)' : ''));
+  } catch (_) { toast('File dự án không hợp lệ', true); }
+};
+
 function setDur(d) {
   st.out.duration = Math.min(MAX_D, Math.max(5, Math.round(d)));
   if (playhead > D()) playhead = 0;
@@ -516,7 +586,7 @@ $('#cancel').onclick = () => job && job.cancel();
 
 // ---------------------------------------------------------------- khởi động
 (async function init() {
-  renderRight(); renderFxTab(); renderAudioTab(); renderTextTab();
+  renderRight(); renderMyTpls(); renderFxTab(); renderAudioTab(); renderTextTab();
   try { await document.fonts.load(`800 40px ${FONT_UI}`); } catch (_) {}
   const storedBg = st.scene.src === 'upload' ? await idb.get('bg') : null;
   if (storedBg) await useImageFile(storedBg, true);

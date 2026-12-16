@@ -109,3 +109,8 @@ input[type=color] { width: 46px; height: 30px; border: 1px solid var(--line); bo
   .left { position: static; max-height: none; }
   .badge { display: none; }
 }
+
+.chip.mine { display: inline-flex; align-items: center; gap: 2px; padding: 0; overflow: hidden; }
+.chip.mine .lnk { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 5px 8px 5px 11px; }
+.chip.mine .lnk.x { padding: 5px 9px 5px 4px; opacity: .6; }
+.chip.mine .lnk.x:hover { opacity: 1; color: #ff8aa0; }

@@ -53,6 +53,10 @@
   <section class="panel right">
     <h3>Mẫu nhanh</h3>
     <div class="chips" id="tpls"></div>
+    <div class="chips" id="mytpls" style="margin-top:6px"></div>
+    <button id="tplsave" class="btn wide" style="margin-top:6px">＋ Lưu thiết lập hiện tại làm mẫu</button>
+    <h3>Dự án</h3>
+    <div class="chips"><button class="chip" id="prjsave">⤓ Lưu dự án (.json)</button><button class="chip" id="prjopen">⤒ Mở dự án</button></div>
     <h3>Khung hình</h3>
     <div class="chips" id="fmts"></div>
     <h3>Thời lượng</h3>
@@ -74,6 +78,7 @@
 </main>
 
 <input type="file" id="fimg" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="fprj" accept=".json,application/json" hidden>
 <input type="file" id="fmus" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="js/main.js"></script>

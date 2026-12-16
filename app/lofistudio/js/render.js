@@ -1,5 +1,5 @@
 // Vẽ một khung hình hoàn chỉnh tại thời điểm t. Dùng chung cho xem trước (trang chính) và xuất (Worker).
-import { EFFECTS, LIGHTS, coverRect, drawEffect, lightAt } from './fx.js';
+import { EFFECTS, LIGHTS, coverRect, drawEffect, lightAt, pomoPhase } from './fx.js';
 
 export function makeCanvas(w, h) {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
@@ -78,9 +78,9 @@ export function countdownText(remaining, format) {
  */
 export function createRenderer({ W, H, bg, st, duration }) {
   const iw = bg ? bg.width : W, ih = bg ? bg.height : H;
-  const breathe = st.scene.motion === 'breathe';
-  // nền co giãn MỘT lần (phóng 4% nếu có trôi nhẹ)
-  const z = breathe ? 1.04 : 1;
+  const breathe = st.scene.motion === 'breathe', zoomIn = st.scene.motion === 'zoom';
+  // nền co giãn MỘT lần (phóng 4% nếu có trôi nhẹ, 5% nếu zoom chậm)
+  const z = breathe ? 1.04 : zoomIn ? 1.05 : 1;
   const bw = Math.round(W * z), bh = Math.round(H * z);
   const bgc = makeCanvas(bw, bh);
   {
@@ -149,6 +149,11 @@ export function createRenderer({ W, H, bg, st, duration }) {
     if (breathe) {
       const P = 24;
       ctx.drawImage(bgc, -((bw - W) / 2) * (1 + 0.7 * Math.sin((2 * Math.PI * t) / P)), -((bh - H) / 2) * (1 + 0.7 * Math.cos((2 * Math.PI * t) / P)));
+    } else if (zoomIn) {
+      // zoom chậm vào giữa ảnh trong suốt video (Ken Burns), mượt dần vào/ra
+      const u = Math.max(0, Math.min(1, t / Math.max(1, duration))), e = u * u * (3 - 2 * u), zf = 1 + 0.05 * e;
+      const sw = bw / z / zf, sh = bh / z / zf;
+      ctx.drawImage(bgc, (bw - sw) / 2, (bh - sh) / 2, sw, sh, 0, 0, W, H);
     } else ctx.drawImage(bgc, 0, 0);
 
     // ánh sáng
@@ -209,10 +214,20 @@ export function createRenderer({ W, H, bg, st, duration }) {
     // đồng hồ: tính theo từng khung, chỉ vẽ lại sprite khi chữ đổi
     const cd = st.countdown;
     if (cd.on) {
-      const txt = countdownText((cd.seconds || duration) - t, cd.format);
-      if (txt !== cdKey) {
-        cdKey = txt;
-        cdSprite = textSprite([{ text: txt, size: Math.round(H * cd.size), font: FONT_NUM, weight: 700 }], cd.color, cd.glow, cd.opacity, cd.bg);
+      let txt, label = '', brk = false;
+      if (cd.mode === 'pomodoro') {
+        const ph = pomoPhase(t, cd.work * 60, cd.brk * 60);
+        txt = countdownText(ph.rem, ph.rem >= 3600 ? 'HH:MM:SS' : 'MM:SS'); brk = ph.kind === 'break';
+        label = brk ? 'NGHỈ GIẢI LAO' : 'TẬP TRUNG · VÒNG ' + ph.n;
+      } else txt = countdownText((cd.seconds || duration) - t, cd.format);
+      const key = label + '|' + txt;
+      if (key !== cdKey) {
+        cdKey = key;
+        const size = Math.round(H * cd.size);
+        const lines = [];
+        if (label) lines.push({ text: label, size: Math.round(size * 0.4), font: FONT_UI, weight: 800, align: 'center', lh: 1.15, color: brk ? '#8CF5D2' : cd.color, alpha: 0.9 });
+        lines.push({ text: txt, size, font: FONT_NUM, weight: 700, align: label ? 'center' : undefined, color: brk ? '#8CF5D2' : undefined });
+        cdSprite = textSprite(lines, cd.color, cd.glow, cd.opacity, cd.bg);
       }
       const [x, y] = place(cdSprite, cd.pos, null, null, W, H);
       ctx.drawImage(cdSprite.c, x, y);

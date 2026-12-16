@@ -20,6 +20,8 @@ export const EFFECTS = {
   steam: { label: 'Hơi nước / khói', n: 26, region: 'custom' },
   clouds: { label: 'Mây trôi', n: 9, region: 'window' },
   shimmer: { label: 'Sóng lấp lánh', n: 160, region: 'window' },
+  stars: { label: 'Sao lấp lánh', n: 130, region: 'window' },
+  fog: { label: 'Sương mù trôi', n: 10, region: 'window' },
 };
 
 export const LIGHTS = {
@@ -115,6 +117,17 @@ export function drawEffect(ctx, kind, t, W, H, intensity, seed) {
       const g = ctx.createRadialGradient(x, y, 0, x, y, r * 1.8);
       g.addColorStop(0, `rgba(${c},${c},${Math.round(c * 1.1)},1)`); g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 1.8, r * 0.6, 0, 0, TAU); ctx.fill();
+    } else if (kind === 'stars') {
+      const k = Math.floor(p.z * 3), a = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(TAU * f * k + p.ph));
+      const x = p.x * W, y = p.y * H, c = Math.round(255 * a * z);
+      ctx.fillStyle = `rgb(${c},${c},${Math.round(c * 0.92)})`; ctx.beginPath(); ctx.arc(x, y, (0.7 + 1.4 * z) * s, 0, TAU); ctx.fill();
+      if (a > 0.88 && z > 0.8) { const L = 7 * s * z; ctx.strokeStyle = `rgba(${c},${c},${c},.55)`; ctx.lineWidth = Math.max(1, s); ctx.beginPath(); ctx.moveTo(x - L, y); ctx.lineTo(x + L, y); ctx.moveTo(x, y - L); ctx.lineTo(x, y + L); ctx.stroke(); }
+    } else if (kind === 'fog') {
+      const x = p.x * W + 0.09 * W * Math.sin(TAU * f + p.ph), y = H * (0.3 + 0.65 * p.y), r = (0.16 + 0.2 * z) * Math.min(W, H), c = Math.round(34 + 34 * z);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${c},${c},${Math.round(c * 1.12)},1)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save(); ctx.translate(x, y); ctx.scale(2.2, 0.55); ctx.translate(-x, -y);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore();
     } else if (kind === 'shimmer') {
       const a = Math.max(0, Math.sin(TAU * f * 2 + p.ph));
       if (a < 0.02) continue;
@@ -173,4 +186,19 @@ export function frameToImage(r, iw, ih, W, H) {
   const s = Math.max(W / iw, H / ih), sw = iw * s, sh = ih * s, ox = (sw - W) / 2, oy = (sh - H) / 2;
   const v = [(r[0] * W + ox) / sw, (r[1] * H + oy) / sh, (r[2] * W) / sw, (r[3] * H) / sh];
   return v.map((x) => Math.round(Math.max(0, Math.min(1, x)) * 1000) / 1000);
+}
+
+// ---------------------------------------------------------------- Pomodoro (dùng chung cho hình và tiếng chuông)
+/** Giai đoạn tại giây t: 'focus' (tập trung) hoặc 'break' (nghỉ); rem = số giây còn lại của giai đoạn, n = số vòng. */
+export function pomoPhase(t, work, brk) {
+  work = Math.max(10, work); brk = Math.max(5, brk);
+  const cyc = work + brk, n = Math.floor(Math.max(0, t) / cyc), m = Math.max(0, t) - n * cyc;
+  return m < work ? { kind: 'focus', rem: work - m, n: n + 1 } : { kind: 'break', rem: cyc - m, n: n + 1 };
+}
+/** Các thời điểm đổi giai đoạn trong (0, D). */
+export function pomoBounds(D, work, brk) {
+  work = Math.max(10, work); brk = Math.max(5, brk);
+  const out = []; let t = 0, focus = true;
+  while (true) { t += focus ? work : brk; focus = !focus; if (t >= D - 0.5) break; out.push(t); }
+  return out;
 }

@@ -1,12 +1,13 @@
 // Trộn âm thanh cho cả video bằng OfflineAudioContext (nhanh hơn thời gian thực, chạy trên trang chính).
 // Nhạc của người dùng lặp liền mạch (crossfade chỗ nối), tiếng môi trường tổng hợp từ nhiễu,
 // tiếng sấm canh theo đúng lịch tia chớp trong fx.js.
-import { STORM_PERIOD, rng, stormEvents } from './fx.js';
+import { STORM_PERIOD, rng, stormEvents, pomoBounds } from './fx.js';
 
 export const SR = 48000;
 
 export const AMBIENCE = {
   rain: 'Mưa nhẹ', rain_heavy: 'Mưa lớn', wind: 'Gió', ocean: 'Sóng biển', fireplace: 'Lò sưởi lách tách', night: 'Đêm yên tĩnh',
+  vinyl: 'Đĩa than lách tách', cafe: 'Quán cà phê', keyboard: 'Gõ bàn phím',
 };
 
 // ---- nhiễu
@@ -51,6 +52,47 @@ function crackleBuffer(ctx, seconds, seed) {
   return buf;
 }
 
+// tiếng gõ phím: từng đợt 3–10 phím, nghỉ vài giây giữa các đợt
+function keyboardBuffer(ctx, seconds, seed) {
+  const sr = ctx.sampleRate, n = Math.round(seconds * sr), buf = ctx.createBuffer(2, n, sr), r = rng(seed + 55);
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  let t = 1 + r() * 2;
+  while (t < seconds - 1) {
+    const keys = 3 + Math.floor(r() * 8);
+    for (let k = 0; k < keys; k++) {
+      const at = Math.floor((t + k * (0.11 + r() * 0.12)) * sr), len = 260 + Math.floor(r() * 200), pan = 0.35 + r() * 0.3, amp = 0.35 + r() * 0.5, f0 = 150 + r() * 120;
+      for (let i = 0; i < len && at + i < n; i++) {
+        const v = ((r() * 2 - 1) * 0.8 * Math.exp(-i / (len * 0.18)) + Math.sin(2 * Math.PI * f0 * i / sr) * 0.6 * Math.exp(-i / (len * 0.45))) * amp;
+        L[at + i] += v * (1.1 - pan); R[at + i] += v * (0.1 + pan);
+      }
+    }
+    t += keys * 0.17 + 2.5 + r() * 9;
+  }
+  return buf;
+}
+// tiếng cốc chén khẽ chạm
+function clinkBuffer(ctx, seconds, seed) {
+  const sr = ctx.sampleRate, n = Math.round(seconds * sr), buf = ctx.createBuffer(2, n, sr), r = rng(seed + 77);
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  for (let t = 3 + r() * 5; t < seconds - 1; t += 6 + r() * 14) {
+    const at = Math.floor(t * sr), f = 2300 + r() * 1400, pan = r(), amp = 0.12 + r() * 0.16, len = Math.floor(sr * 0.22);
+    for (let i = 0; i < len && at + i < n; i++) {
+      const v = (Math.sin(2 * Math.PI * f * i / sr) + 0.5 * Math.sin(2 * Math.PI * f * 2.76 * i / sr)) * Math.exp(-i / (sr * 0.045)) * amp;
+      L[at + i] += v * (1 - pan * 0.7); R[at + i] += v * (0.3 + pan * 0.7);
+    }
+  }
+  return buf;
+}
+/** Chuông nhẹ báo đổi giai đoạn Pomodoro. */
+function bell(ctx, t, vol, out) {
+  [[660, 1], [990, 0.5], [1320, 0.28], [1980, 0.12]].forEach(([f, a]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.4 / (1 + f / 1400));
+    o.connect(g).connect(out); o.start(t); o.stop(t + 3.6);
+  });
+}
+
 function loopSource(ctx, buf, dest, D) {
   const src = ctx.createBufferSource();
   src.buffer = buf; src.loop = true;
@@ -87,6 +129,22 @@ function ambience(ctx, kind, vol, D, out, seed) {
     loopSource(ctx, noiseBuffer(ctx, 12, 'brown', seed + 3), lp, D);
     const hp = bq('highpass', 1200); hp.connect(g);
     loopSource(ctx, crackleBuffer(ctx, 17, seed), hp, D);
+  } else if (kind === 'vinyl') {
+    const hp = bq('highpass', 900); hp.connect(g);
+    loopSource(ctx, crackleBuffer(ctx, 13, seed + 5), hp, D);
+    const hs = bq('highpass', 4000), m = ctx.createGain(); m.gain.value = 0.06;
+    hs.connect(m).connect(g);
+    loopSource(ctx, noiseBuffer(ctx, 12, 'pink', seed + 6), hs, D);
+  } else if (kind === 'cafe') {
+    const bp = bq('bandpass', 420, 0.45), lp = bq('lowpass', 1800), m = ctx.createGain();
+    bp.connect(lp).connect(m).connect(g); lfo(m, 7.3, 0.18, 0.5);
+    loopSource(ctx, noiseBuffer(ctx, 12, 'pink', seed + 8), bp, D);
+    const bp2 = bq('bandpass', 900, 0.8), m2 = ctx.createGain();
+    bp2.connect(m2).connect(g); lfo(m2, 4.1, 0.16, 0.22);
+    loopSource(ctx, noiseBuffer(ctx, 12, 'pink', seed + 9), bp2, D);
+    loopSource(ctx, clinkBuffer(ctx, 31, seed), g, D);
+  } else if (kind === 'keyboard') {
+    loopSource(ctx, keyboardBuffer(ctx, 29, seed), g, D);
   } else if (kind === 'night') {
     const lp = bq('lowpass', 300), m = ctx.createGain(); m.gain.value = 0.5;
     lp.connect(m).connect(g);
@@ -185,6 +243,8 @@ export async function buildMix(st, musicBuf, D) {
 
   if (musicBuf && a.music.on) music(ctx, musicBuf, a.music, D, input);
   for (const [k, v] of Object.entries(a.amb)) if (v > 0.001) ambience(ctx, k, v, D, input, 11);
+  const cd = st.countdown;
+  if (cd && cd.on && cd.mode === 'pomodoro' && cd.bell) for (const t of pomoBounds(D, cd.work * 60, cd.brk * 60)) bell(ctx, t, 0.32, input);
   const li = st.lights.find((l) => l.kind === 'lightning' && l.on);
   if (li && a.thunder > 0.001) thunder(ctx, li.seed || 1, a.thunder, D, input);
 
