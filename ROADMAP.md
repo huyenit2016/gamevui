@@ -117,3 +117,7 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 - [x] Bản 3: cảnh dựng lại giống ảnh mẫu (gạch men nổi khối, xe tủ gỗ tranh kính, bàn xếp, ghế vuông, Vespa), màn hình đầu dạng mô hình diorama; sửa lỗi di chuyển (FPS thấp đi chậm, cần ảo bị kẹt, xuyên ghế).
 - [ ] Bản sau: khách có tính cách/yêu cầu đặc biệt hơn, mở rộng xe thành tiệm, thuê nhân viên tự bưng, trang trí tự chọn, góc nhìn thứ nhất, bảng xếp hạng online; thử trên GPU/điện thoại thật, cân bằng kinh tế.
 
+## 🥙 Kebab Corner 3D (games/kebab3d, một file HTML)
+- [x] Cây thịt doner xoay nướng theo múi (sống → vàng → cháy), lạng bằng dao kéo tay/nút giữ, khay thịt nguội dần; làm bánh mì / cuốn / hộp, máy ép, 6 loại rau, 3 sốt, gói, nước; khách 3D 5 tính cách, đơn + chấm điểm + boa + uy tín; ca 10–22h, ngày đêm ngoài phố; chợ + 6 nâng cấp; máy tính + điện thoại.
+- [ ] Mô hình người quang thực (GLB), nhân viên phụ, khách đặt qua app giao hàng, sự kiện cuối tuần, bảng xếp hạng online, thử GPU/điện thoại thật và cân bằng kinh tế.
+

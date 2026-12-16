@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#15100d">
+<title>Kebab Corner 3D – Quầy bánh mì Doner Kebab</title>
+<meta name="description" content="Game 3D mô phỏng quầy Doner Kebab: nướng cây thịt xoay, cắt thịt đúng độ chín, làm bánh mì / cuốn / hộp theo đơn, chan sốt, giao cho khách, quản lý kho và nâng cấp quầy. Chơi trên máy tính và điện thoại.">
+<meta property="og:title" content="Kebab Corner 3D"><meta property="og:image" content="https://huyenit2016.github.io/gamevui/img/cover-kebab3d.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🥙%3C/text%3E%3C/svg%3E">
+<style>
+:root{--panel:rgba(22,17,14,.84);--panel2:rgba(40,31,26,.92);--line:rgba(255,220,180,.18);--fg:#fbf1e6;--mut:#c9b4a0;--acc:#ff8a3d;--acc2:#ffc46b;--ok:#3ccf7a;--bad:#ff5a4f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0a08;color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#hud button,#hud .pe{pointer-events:auto}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px 11px;font-weight:700;font-size:14px;white-space:nowrap;backdrop-filter:blur(6px);box-shadow:0 4px 14px #0006}
+#tl{position:absolute;left:10px;top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;flex-wrap:wrap;max-width:60%}
+#money b{color:var(--acc2)}#rate{color:#ffd76a}
+#tr{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;gap:6px}
+.sq{width:40px;height:40px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:18px;display:grid;place-items:center}
+#tickets{position:absolute;left:10px;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);display:flex;gap:6px;overflow:hidden;justify-content:center}
+.tk{background:#fffaf2;color:#2b1d14;border-radius:10px;padding:5px 8px 6px;min-width:112px;max-width:170px;font-size:12px;line-height:1.3;box-shadow:0 4px 12px #0008;border-top:4px solid var(--acc)}
+.tk b{font-size:13px}.tk .r{display:flex;flex-wrap:wrap;gap:2px 5px}.tk .bar{height:4px;border-radius:2px;background:#eadbc8;margin-top:4px;overflow:hidden}.tk .bar i{display:block;height:100%}
+.tk.ready{border-top-color:var(--ok)}
+#tabs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px;backdrop-filter:blur(8px)}
+#tabs button{padding:8px 14px;border-radius:12px;font-weight:700;font-size:14px;color:var(--mut);display:flex;gap:6px;align-items:center}
+#tabs button.on{background:var(--acc);color:#2a1300}
+#tabs button kbd{font-size:10px;opacity:.6;font-family:inherit}
+#side{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 66px);width:250px;display:flex;flex-direction:column;gap:6px}
+.pnl{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 24px #0007}
+.pnl h4{margin:0;font-size:13px;color:var(--mut);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn{padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:700;font-size:14px;flex:1;white-space:nowrap}
+.btn.on{background:rgba(60,207,122,.25);border-color:var(--ok)}
+.btn.pri{background:linear-gradient(180deg,#ffa35c,#e86f1c);color:#2a1300;border:0;box-shadow:0 4px 0 #8f3f08}
+.btn.pri:active{transform:translateY(2px);box-shadow:0 2px 0 #8f3f08}
+.btn.red{background:rgba(255,90,79,.18);border-color:rgba(255,90,79,.5)}
+.btn:disabled{opacity:.4}
+#heatV{min-width:58px;text-align:center;font-weight:800;color:var(--acc2)}
+#gauge{width:100%;height:78px;border-radius:10px;background:#1a120e;display:block}
+.small{font-size:12px;color:var(--mut);line-height:1.35}
+#boardInfo{font-size:13px;line-height:1.45;min-height:40px}
+#boardInfo i{font-style:normal;color:var(--acc2)}
+#trayBar{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 66px);display:flex;gap:5px;flex-wrap:wrap;max-width:46%}
+.ti{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 8px;font-size:13px;font-weight:700}
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 64px);font-size:13px;color:#ffe9cc;text-shadow:0 2px 6px #000;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#bubbles{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.bb{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:3px}
+.ring{width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--c,#3ccf7a) var(--p,100%),rgba(0,0,0,.4) 0);display:grid;place-items:center;box-shadow:0 3px 10px #0008}
+.ring span{width:32px;height:32px;border-radius:50%;background:#fffaf2;display:grid;place-items:center;font-size:17px;color:#c0392b;font-weight:900}
+.say{background:#fff;color:#2a1a10;border-radius:12px;padding:3px 9px;font-size:12.5px;font-weight:600;max-width:190px;text-align:center;box-shadow:0 3px 10px #0007}
+.lbl{position:absolute;transform:translate(-50%,-50%);background:rgba(15,11,9,.72);border:1px solid var(--line);color:#fff;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:9px;white-space:nowrap}
+.lbl.out{color:#ff8b80}
+.fly{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:18px;color:var(--acc2);text-shadow:0 2px 6px #000;animation:fly 1.5s ease-out forwards}
+@keyframes fly{to{transform:translate(-50%,-280%);opacity:0}}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:9px 18px;border-radius:14px;font-weight:700;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:90vw}
+#toast.on{opacity:1}
+.scr{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 70% 40%,rgba(8,5,3,.1),rgba(8,5,3,.78));overflow:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px;max-width:580px;width:100%;box-shadow:0 20px 60px #000b;backdrop-filter:blur(10px)}
+#start{justify-content:flex-start}#start .card{max-width:440px;margin-left:clamp(0px,5vw,70px)}
+h1{margin:0;font-size:clamp(30px,6vw,46px);line-height:1.02;letter-spacing:-.5px}
+h1 span{color:var(--acc)}
+.sub{color:var(--acc2);font-weight:700;margin-top:4px}
+h2{margin:0 0 8px;color:var(--acc2)}
+p{color:#ead8c6;line-height:1.5;margin:7px 0}
+.big{display:block;width:100%;padding:13px;border-radius:16px;background:linear-gradient(180deg,#ffa35c,#e86f1c);color:#2a1300;font-weight:900;font-size:18px;box-shadow:0 5px 0 #8f3f08;margin-top:12px}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #8f3f08}
+.lnk{color:var(--mut);text-decoration:underline;font-size:14px;margin-top:10px}
+ol{padding-left:20px;margin:6px 0;color:#ead8c6;line-height:1.5}
+kbd{background:#fff2;border-radius:5px;padding:0 5px;font-family:inherit}
+.stat{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:10px 0;font-size:15px}.stat b{text-align:right}
+.tabs2{display:flex;gap:6px;margin-top:8px}.tabs2 button{padding:6px 14px;border-radius:12px;border:1px solid var(--line);font-weight:700}.tabs2 button.on{background:rgba(255,138,61,.22);border-color:var(--acc)}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px;max-height:46vh;overflow:auto}
+.it{padding:8px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:3px;font-size:13px}
+.it b{font-size:14px}.it small{color:var(--mut)}.it button{margin-top:auto;padding:6px;border-radius:10px;background:#e86f1c;color:#fff;font-weight:800}
+.it button:disabled{background:#4a403a;color:#aaa}.it.own{border-color:var(--ok)}
+.pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 20px 50px #000a;min-width:260px}
+.pop .row .btn{font-size:15px;padding:12px}
+.opt{padding:7px 12px;border-radius:10px;border:1px solid var(--line);font-weight:700}.opt.on{border-color:var(--acc);background:rgba(255,138,61,.2)}
+@media (max-width:700px){
+  #side{left:8px;right:8px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 60px)}
+  .pnl{padding:8px;gap:5px}.btn{padding:8px 8px;font-size:13px}
+  #gauge{height:46px}
+  #tabs button{padding:8px 10px;font-size:13px}#tabs button kbd{display:none}
+  #trayBar{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 44px);left:10px;max-width:60%}
+  #tickets{top:calc(max(10px,env(safe-area-inset-top)) + 78px);justify-content:flex-start}
+  .tk{min-width:96px;font-size:11px}
+  #hint{display:none}
+  #start{justify-content:center;align-items:flex-end}#start .card{margin:0}
+}
+@media (max-height:500px){#side{width:230px;left:auto;right:8px;bottom:58px}.pnl h4{display:none}#gauge{height:40px}#tickets{top:52px}}
+</style>
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bubbles"></div>
+<div id="hud" hidden>
+  <div id="tl"><span class="chip" id="money">💰 <b>0đ</b></span><span class="chip" id="rate">★★★☆☆</span><span class="chip" id="clock">☀️ 10:00</span><span class="chip" id="dayN">Ngày 1</span></div>
+  <div id="tr"><button class="sq" id="bStock" title="Kho">📦</button><button class="sq" id="bSound" title="Âm thanh">🔊</button><button class="sq" id="bPause" title="Tạm dừng (Esc)">⏸</button></div>
+  <div id="tickets"></div>
+  <div id="trayBar"></div>
+  <div id="side">
+    <div class="pnl" id="pCounter">
+      <h4>Quầy bán</h4>
+      <div class="small" id="cInfo">Chạm vào khách đang vẫy để nhận đơn. Khi khay giao có món, chạm vào khách đang chờ để giao.</div>
+    </div>
+    <div class="pnl" id="pSpit" hidden>
+      <h4 id="spitTitle">Lò kebab bò</h4>
+      <div class="row" id="spitSel" hidden><button class="opt on" data-sp="0">🐄 Bò</button><button class="opt" data-sp="1">🐔 Gà</button></div>
+      <canvas id="gauge" width="220" height="78"></canvas>
+      <div class="small" id="cookTxt">Mặt trước: —</div>
+      <div class="row"><button class="btn" id="bSpin">⟳ Đang xoay</button></div>
+      <div class="row"><button class="btn" id="hDown">− Lửa</button><span id="heatV">🔥🔥</span><button class="btn" id="hUp">Lửa +</button></div>
+      <div class="row"><button class="btn pri" id="bSlice">🔪 Giữ để cắt</button></div>
+      <div class="row"><button class="btn red" id="bDump">🗑 Đổ khay</button><button class="btn" id="bReload">🔄 Thay cây thịt</button></div>
+      <div class="small" id="poolTxt"></div>
+    </div>
+    <div class="pnl" id="pPrep" hidden>
+      <h4>Bàn làm bánh</h4>
+      <div id="boardInfo">Chạm 🥖 bánh mì, 🫓 bánh cuốn hoặc 📦 hộp để bắt đầu.</div>
+      <div class="row"><button class="btn pri" id="bWrap">🌯 Gói &amp; lên khay</button></div>
+      <div class="row"><button class="btn" id="bDrink">🥤 Nước uống</button><button class="btn red" id="bTrash">🗑 Bỏ</button></div>
+    </div>
+  </div>
+  <div id="tabs"><button data-st="counter" class="on">🧾 Quầy <kbd>1</kbd></button><button data-st="spit">🔥 Lò <kbd>2</kbd></button><button data-st="prep">🥙 Làm bánh <kbd>3</kbd></button></div>
+  <div id="hint"></div>
+</div>
+<div id="toast"></div>
+<div class="pop" id="drinkPop" hidden><h2 style="font-size:17px">Chọn nước uống</h2><div class="row" id="drinkRow"></div><div class="row" style="margin-top:8px"><button class="btn" id="drinkX">Đóng</button></div></div>
+
+<div class="scr" id="start">
+  <div class="card">
+    <h1>Kebab <span>Corner</span> 3D</h1>
+    <div class="sub">Quầy bánh mì Doner Kebab · Street Food Simulator</div>
+    <p>Nướng cây thịt xoay, canh độ chín rồi cắt từng lát mỏng, làm bánh mì, bánh cuốn hoặc hộp kebab đúng đơn, chan sốt, gói và giao cho khách. Giữ uy tín, quản lý kho và nâng cấp quầy.</p>
+    <button class="big" id="bStart">Mở quầy · Ngày 1</button>
+    <div class="row" style="justify-content:space-between"><button class="lnk" id="bHow">Cách chơi</button><button class="lnk" id="bReset">Chơi lại từ đầu</button><a class="lnk" href="../../index.html">‹ Về OmniHub</a></div>
+  </div>
+</div>
+<div class="scr" id="how" hidden>
+  <div class="card">
+    <h2>Cách chơi</h2>
+    <ol>
+      <li><b>🧾 Quầy</b>: khách vẫy ❗ → chạm vào khách để nhận đơn (phiếu hiện trên cùng).</li>
+      <li><b>🔥 Lò</b>: cây thịt xoay trước dàn lửa. Mặt thịt chuyển từ hồng (sống) → vàng nâu (ngon) → đen (cháy). Kéo dao trên mặt thịt hoặc giữ nút <b>Cắt</b> để lạng lát mỏng rơi xuống khay. Lớp bên trong lộ ra còn sống, phải nướng lại. Chỉnh lửa, bật/tắt xoay.</li>
+      <li><b>🥙 Làm bánh</b>: chạm bánh → (tuỳ đơn) cho vào máy ép nướng giòn → chạm khay thịt để thêm từng muỗng → chạm rau → chạm chai sốt → <b>Gói</b>. Thêm nước từ tủ mát nếu khách gọi.</li>
+      <li>Về <b>Quầy</b>, chạm khách đang chờ để giao. Đúng đơn, thịt chín đẹp, còn nóng, giao nhanh → thêm tiền boa và uy tín. Thịt sống/cháy, sai món, chờ lâu → khách phàn nàn hoặc bỏ đi.</li>
+      <li>Ca bán 10:00–22:00 (trưa và tối đông khách). Hết ca: xem doanh thu, mua nguyên liệu, cây thịt mới và nâng cấp.</li>
+    </ol>
+    <p class="small">Máy tính: <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> đổi khu, <kbd>Space</kbd> giữ để cắt, <kbd>R</kbd> bật/tắt xoay, <kbd>+</kbd>/<kbd>−</kbd> lửa, <kbd>Enter</kbd> gói, <kbd>Del</kbd> bỏ, <kbd>Esc</kbd> tạm dừng. Kéo chuột ở khu làm bánh để trượt ngang. Điện thoại: chạm, kéo, giữ nút.</p>
+    <button class="big" id="bHowOk">Đã hiểu</button>
+  </div>
+</div>
+<div class="scr" id="pause" hidden>
+  <div class="card">
+    <h2>Tạm dừng</h2>
+    <p>Chất lượng đồ hoạ:</p>
+    <div class="row" id="qSel"><button class="opt" data-q="low">Thấp</button><button class="opt" data-q="mid">Vừa</button><button class="opt" data-q="high">Cao</button></div>
+    <p class="small">Đổi chất lượng sẽ tải lại trang (ca đang bán sẽ mất; tiền, kho, nâng cấp lưu cuối mỗi ca).</p>
+    <button class="big" id="bResume">Tiếp tục</button>
+    <div class="row" style="justify-content:space-between"><button class="lnk" id="bHow2">Cách chơi</button><a class="lnk" href="../../index.html">‹ Về OmniHub</a></div>
+  </div>
+</div>
+<div class="scr" id="stockScr" hidden><div class="card"><h2>📦 Kho</h2><div class="shop" id="stockList"></div><button class="big" id="bStockOk">Đóng</button></div></div>
+<div class="scr" id="sum" hidden>
+  <div class="card">
+    <h2 id="sumT">Hết ca!</h2>
+    <div class="stat" id="sumStat"></div>
+    <div class="tabs2"><button class="on" data-tab="ing">🛒 Nhập hàng</button><button data-tab="up">⭐ Nâng cấp</button></div>
+    <div class="shop" id="shop"></div>
+    <button class="big" id="bNext">Mở quầy ngày tiếp theo</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// =====================================================================================================
+// 0. Cấu hình, tiện ích
+// =====================================================================================================
+const $ = (s) => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* bỏ qua */ } };
+const IS_TOUCH = qs.get('touch') === '1' || matchMedia('(pointer:coarse)').matches;
+let qName = qs.get('q') || lsGet('kebab3d_q') || (IS_TOUCH ? 'low' : 'mid');
+if (!['low', 'mid', 'high'].includes(qName)) qName = 'mid';
+const Q = { name: qName, lv: { low: 0, mid: 1, high: 2 }[qName] };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const TAU = Math.PI * 2;
+const wrapA = (a) => { a %= TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a += TAU; return a; };
+let seed = 20261216; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const pick = (a, r = Math.random) => a[Math.floor(r() * a.length) % a.length];
+const fmt = (v) => Math.round(v).toLocaleString('vi-VN') + 'đ';
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// =====================================================================================================
+// 1. Renderer, cảnh, máy quay
+// =====================================================================================================
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.lv > 0, powerPreference: 'high-performance', preserveDrawingBuffer: qs.has('shot') });
+renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.5, 2][Q.lv]));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
+renderer.shadowMap.enabled = Q.lv > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog('#9fb4c8', 18, 60);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 150);
+const pmrem = new THREE.PMREMGenerator(renderer);
+{ // môi trường phản chiếu: phòng trung tính, giảm độ sáng để cảnh trong quầy không bị cháy trắng
+  const env = new RoomEnvironment(); env.traverse((o) => { if (o.isLight) o.intensity *= 0.45; if (o.material && o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.45); });
+  scene.environment = pmrem.fromScene(env, 0.03).texture;
+}
+let composer = null, bloom = null;
+if (Q.lv >= 1) {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), Q.lv >= 2 ? 0.3 : 0.22, 0.4, 0.95);
+  composer.addPass(bloom); composer.addPass(new OutputPass());
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  composer && composer.setSize(w, h);
+}
+addEventListener('resize', resize); resize();
+const portrait = () => innerHeight > innerWidth;
+
+// =====================================================================================================
+// 2. Texture vẽ bằng canvas (PBR: màu + độ nhám + pháp tuyến)
+// =====================================================================================================
+const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+function cvs(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+function tex(c, rx = 1, ry = 1, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = ANISO; return t; }
+function normalFrom(c, s = 3) {
+  const w = c.width, h = c.height, src = c.getContext('2d').getImageData(0, 0, w, h).data;
+  return cvs(w, h, (x) => {
+    const img = x.createImageData(w, h), d = img.data, H = (i, j) => src[(((j + h) % h) * w + ((i + w) % w)) * 4] / 255;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const dx = (H(i + 1, j) - H(i - 1, j)) * s, dy = (H(i, j + 1) - H(i, j - 1)) * s, l = Math.hypot(dx, dy, 1), k = (j * w + i) * 4;
+      d[k] = (-dx / l * 0.5 + 0.5) * 255; d[k + 1] = (dy / l * 0.5 + 0.5) * 255; d[k + 2] = (1 / l * 0.5 + 0.5) * 255; d[k + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+  });
+}
+function noiseFill(x, w, h, n, a, base = 128, spread = 60, size = 2) { for (let i = 0; i < n; i++) { const v = base + (Math.random() - 0.5) * spread; x.fillStyle = `rgba(${v},${v},${v},${a})`; x.fillRect(Math.random() * w, Math.random() * h, size, size); } }
+const T = {};
+// inox chải xước
+{
+  const c = cvs(512, 512, (x, w, h) => { x.fillStyle = '#c3c7cc'; x.fillRect(0, 0, w, h); for (let i = 0; i < 1600; i++) { const v = 170 + Math.random() * 70; x.strokeStyle = `rgba(${v},${v},${v + 4},${0.08 + Math.random() * 0.16})`; x.lineWidth = Math.random() * 1.6; const y = Math.random() * h; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y + (Math.random() - 0.5) * 3); x.stroke(); } });
+  const r = cvs(256, 256, (x, w, h) => { x.fillStyle = 'rgb(90,90,90)'; x.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { const v = 60 + Math.random() * 70; x.strokeStyle = `rgba(${v},${v},${v},.35)`; const y = Math.random() * h; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } });
+  T.steel = tex(c, 2, 2); T.steelR = tex(r, 2, 2, false);
+}
+// gạch thẻ trắng (subway) có ron
+{
+  const tw = 64, th = 32;
+  const col = cvs(512, 512, (x, w, h) => { x.fillStyle = '#b5ada2'; x.fillRect(0, 0, w, h); for (let j = 0; j < h / th; j++) for (let i = -1; i < w / tw + 1; i++) { const ox = (j % 2) * tw / 2; const v = 232 + Math.random() * 14; const g = x.createLinearGradient(0, j * th, 0, j * th + th); g.addColorStop(0, `rgb(${v + 6},${v + 4},${v})`); g.addColorStop(1, `rgb(${v - 10},${v - 12},${v - 16})`); x.fillStyle = g; x.fillRect(i * tw + ox + 2, j * th + 2, tw - 4, th - 4); } });
+  const hgt = cvs(512, 512, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); for (let j = 0; j < h / th; j++) for (let i = -1; i < w / tw + 1; i++) { const ox = (j % 2) * tw / 2; x.fillStyle = '#9a9a9a'; x.fillRect(i * tw + ox + 2, j * th + 2, tw - 4, th - 4); x.fillStyle = '#ffffff'; x.fillRect(i * tw + ox + 5, j * th + 5, tw - 10, th - 10); } });
+  T.tile = tex(col, 3, 2); T.tileN = tex(normalFrom(hgt, 2.5), 3, 2, false);
+}
+// sàn gạch terrazzo
+{
+  const col = cvs(512, 512, (x, w, h) => { const n = 4, s = w / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { x.fillStyle = (i + j) % 2 ? '#4b4541' : '#5a524c'; x.fillRect(i * s, j * s, s, s); } for (let i = 0; i < 4000; i++) { x.fillStyle = ['#7a6f66', '#2f2a27', '#8d8178', '#3d3632'][i % 4]; x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3); } x.strokeStyle = '#26211e'; x.lineWidth = 4; for (let i = 0; i <= n; i++) { x.beginPath(); x.moveTo(i * s, 0); x.lineTo(i * s, h); x.stroke(); x.beginPath(); x.moveTo(0, i * s); x.lineTo(w, i * s); x.stroke(); } });
+  T.floor = tex(col, 3, 2);
+}
+// gỗ ốp quầy
+{
+  const col = cvs(512, 512, (x, w, h) => { x.fillStyle = '#5a3420'; x.fillRect(0, 0, w, h); for (let i = 0; i < 220; i++) { x.strokeStyle = `rgba(${30 + Math.random() * 40},${14 + Math.random() * 18},8,${0.15 + Math.random() * 0.25})`; x.lineWidth = 1 + Math.random() * 3; const xx = Math.random() * w; x.beginPath(); x.moveTo(xx, 0); x.bezierCurveTo(xx + 10, h * 0.3, xx - 10, h * 0.7, xx + 4, h); x.stroke(); } for (let i = 0; i < 4; i++) { x.fillStyle = 'rgba(15,8,4,.7)'; x.fillRect(i * 128, 0, 3, h); } });
+  T.wood = tex(col, 2, 1);
+}
+// thịt doner: nền sáng (màu chín lấy từ màu đỉnh), lớp thịt ép lượn sóng, mỡ, mép giòn sẫm, lỗ chỗ
+{
+  const col = cvs(512, 512, (x, w, h) => {
+    x.fillStyle = '#e9ddd2'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { const v = Math.random(); x.fillStyle = v < 0.55 ? `rgba(120,70,45,${0.08 + Math.random() * 0.18})` : `rgba(255,245,235,${0.1 + Math.random() * 0.25})`; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 6 + Math.random() * 30, 2 + Math.random() * 7, (Math.random() - 0.5) * 0.4, 0, TAU); x.fill(); }
+    for (let y = 0; y < h; y += 8 + Math.random() * 14) { x.strokeStyle = `rgba(70,35,20,${0.12 + Math.random() * 0.2})`; x.lineWidth = 1 + Math.random() * 2; x.beginPath(); x.moveTo(0, y); for (let xx = 0; xx <= w; xx += 16) x.lineTo(xx, y + Math.sin(xx * 0.05 + y) * 3 + (Math.random() - 0.5) * 5); x.stroke(); }
+    for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(40,18,8,${0.25 + Math.random() * 0.45})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 0.6 + Math.random() * 2.2, 0, TAU); x.fill(); }
+    for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(255,236,200,${0.25 + Math.random() * 0.35})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 0.8 + Math.random() * 1.8, 0, TAU); x.fill(); }
+  });
+  T.meat = tex(col, 3, 2); T.meatN = tex(normalFrom(col, 6), 3, 2, false);
+}
+// vỏ bánh
+{
+  const col = cvs(256, 256, (x, w, h) => { x.fillStyle = '#e2b16a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { const v = Math.random(); x.fillStyle = v < 0.5 ? `rgba(170,100,40,${Math.random() * 0.25})` : `rgba(255,230,180,${Math.random() * 0.3})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 0, TAU); x.fill(); } });
+  T.bread = tex(col, 1, 1); T.breadN = tex(normalFrom(col, 2), 1, 1, false);
+  const lav = cvs(256, 256, (x, w, h) => { x.fillStyle = '#f1dfb8'; x.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(150,90,35,${0.2 + Math.random() * 0.4})`; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 3 + Math.random() * 9, 2 + Math.random() * 6, Math.random() * 3, 0, TAU); x.fill(); } });
+  T.lavash = tex(lav, 1, 1);
+}
+// giấy gói + hộp giấy kraft
+{
+  const c = cvs(256, 256, (x, w, h) => { x.fillStyle = '#f7f1e6'; x.fillRect(0, 0, w, h); x.fillStyle = '#c8321f'; for (let i = 0; i < 8; i++) x.fillRect(0, i * 32, w, 6); x.font = '900 26px system-ui'; x.fillStyle = '#c8321f'; x.textAlign = 'center'; x.fillText('KEBAB CORNER', w / 2, 140); });
+  T.paper = tex(c, 1, 1);
+  const k = cvs(256, 256, (x, w, h) => { x.fillStyle = '#b98a57'; x.fillRect(0, 0, w, h); noiseFill(x, w, h, 2500, 0.12, 110, 90, 2); x.fillStyle = '#5b3a1c'; x.font = '900 30px system-ui'; x.textAlign = 'center'; x.fillText('KEBAB', w / 2, 120); x.fillText('CORNER', w / 2, 158); });
+  T.kraft = tex(k, 1, 1);
+}
+// đầu đốt gốm của dàn nướng
+{
+  const c = cvs(256, 256, (x, w, h) => { x.fillStyle = '#2a120a'; x.fillRect(0, 0, w, h); for (let j = 0; j < 24; j++) for (let i = 0; i < 24; i++) { const v = 0.6 + Math.random() * 0.4; x.fillStyle = `rgba(255,${120 + Math.random() * 60},${30},${v})`; x.beginPath(); x.arc(i * 10.7 + 5 + (j % 2) * 5, j * 10.7 + 5, 3.6, 0, TAU); x.fill(); } });
+  T.burner = tex(c, 1, 1);
+}
+// nhựa đường, gạch vỉa hè
+{
+  const a = cvs(512, 512, (x, w, h) => { x.fillStyle = '#3a3b3e'; x.fillRect(0, 0, w, h); noiseFill(x, w, h, 9000, 0.45, 70, 50, 2); });
+  T.asphalt = tex(a, 8, 2);
+  const p = cvs(256, 256, (x, w, h) => { x.fillStyle = '#5e5953'; x.fillRect(0, 0, w, h); const s = 64; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = 130 + Math.random() * 30; x.fillStyle = `rgb(${v},${v - 6},${v - 12})`; x.fillRect(i * s + 2, j * s + 2, s - 4, s - 4); } noiseFill(x, w, h, 2000, 0.15, 120, 80, 2); });
+  T.paving = tex(p, 10, 2);
+}
+// biển hiệu, bảng menu, cửa sổ nhà đối diện
+function signCanvas(lit) {
+  return cvs(1024, 160, (x, w, h) => {
+    x.fillStyle = '#1b120d'; x.fillRect(0, 0, w, h);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 84px system-ui';
+    if (lit) { x.shadowColor = '#ff8a3d'; x.shadowBlur = 26; }
+    x.fillStyle = '#ffb36b'; x.fillText('KEBAB CORNER', w / 2 + 30, h / 2 - 6);
+    x.shadowBlur = 0; x.font = '700 30px system-ui'; x.fillStyle = '#ffe2bf'; x.fillText('DONER · BÁNH MÌ', w - 170, h / 2 + 52);
+    x.font = '104px system-ui'; x.fillText('🥙', 78, h / 2 + 6);
+  });
+}
+T.sign = tex(signCanvas(true), 1, 1); T.signE = tex(signCanvas(true), 1, 1);
+T.menu = tex(cvs(1024, 320, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#24170f'); g.addColorStop(1, '#120b07'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#ffb36b'; x.font = '900 46px system-ui'; x.fillText('MENU', 40, 62);
+  const items = [['Bánh mì Doner', '35.000'], ['Bánh cuốn Dürüm', '45.000'], ['Hộp Kebab', '55.000'], ['Thêm thịt', '+10.000'], ['Ayran / Nước ngọt', '15.000'], ['Trà chanh', '12.000']];
+  x.font = '600 32px system-ui';
+  items.forEach(([n, p], i) => { const cx = i < 3 ? 40 : 540, cy = 120 + (i % 3) * 64; x.fillStyle = '#fbe9d6'; x.fillText(n, cx, cy); x.fillStyle = '#ffc46b'; x.textAlign = 'right'; x.fillText(p, cx + 430, cy); x.textAlign = 'left'; x.fillStyle = 'rgba(255,200,150,.25)'; x.fillRect(cx, cy + 14, 430, 2); });
+}), 1, 1);
+function windowsTex(sd) {
+  let s = sd; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  return tex(cvs(256, 512, (x, w, h) => { x.fillStyle = '#8f8172'; x.fillRect(0, 0, w, h); for (let j = 0; j < 10; j++) for (let i = 0; i < 4; i++) { x.fillStyle = r() < 0.5 ? '#2a3442' : '#3d4a5c'; x.fillRect(14 + i * 60, 30 + j * 48, 38, 30); x.fillStyle = '#e8ddd0'; x.fillRect(10 + i * 60, 62 + j * 48, 46, 4); } }), 1, 1);
+}
+
+// =====================================================================================================
+// 3. Hình học + vật liệu dùng chung
+// =====================================================================================================
+const GC = new Map(); const geo = (k, f) => { if (!GC.has(k)) GC.set(k, f()); return GC.get(k); };
+function rbox(w, h, d, r = 0.01, seg = 2) {
+  return geo(`rb${w}_${h}_${d}_${r}`, () => {
+    r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4);
+    const s = new THREE.Shape(), x = -w / 2 + r, y = -h / 2 + r, ww = w - 2 * r, hh = h - 2 * r;
+    s.moveTo(x, y - r); s.lineTo(x + ww, y - r); s.quadraticCurveTo(x + ww + r, y - r, x + ww + r, y); s.lineTo(x + ww + r, y + hh); s.quadraticCurveTo(x + ww + r, y + hh + r, x + ww, y + hh + r);
+    s.lineTo(x, y + hh + r); s.quadraticCurveTo(x - r, y + hh + r, x - r, y + hh); s.lineTo(x - r, y); s.quadraticCurveTo(x - r, y - r, x, y - r);
+    const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-4, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.98, bevelSegments: seg, curveSegments: 3 });
+    g.translate(0, 0, -(d - 2 * r) / 2); g.computeVertexNormals();
+    // UV hộp đơn giản theo mặt lớn nhất
+    const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + p.getZ(i)) * 1.5, p.getY(i) * 1.5 + p.getZ(i) * 0.5);
+    return g;
+  });
+}
+function add(parent, g, m, x = 0, y = 0, z = 0, cast = true) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = cast && Q.lv > 0; o.receiveShadow = Q.lv > 0; parent.add(o); return o; }
+const MC = new Map();
+function mat(color, o = {}) { const k = color + JSON.stringify(o); if (!MC.has(k)) MC.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, ...o })); return MC.get(k); }
+const M = {
+  steel: new THREE.MeshStandardMaterial({ color: '#ffffff', map: T.steel, roughnessMap: T.steelR, metalness: 0.85, roughness: 0.55 }),
+  steelDark: new THREE.MeshStandardMaterial({ color: '#6c7076', metalness: 0.8, roughness: 0.45 }),
+  chrome: new THREE.MeshStandardMaterial({ color: '#e8eaee', metalness: 1, roughness: 0.15 }),
+  black: new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.5 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: '#dff3ff', metalness: 0, roughness: 0.04, transparent: true, opacity: 0.07, depthWrite: false, clearcoat: 1, side: THREE.DoubleSide }),
+  tile: new THREE.MeshStandardMaterial({ map: T.tile, normalMap: T.tileN, roughness: 0.22 }),
+  floor: new THREE.MeshStandardMaterial({ map: T.floor, roughness: 0.45, metalness: 0.05 }),
+  wood: new THREE.MeshStandardMaterial({ map: T.wood, roughness: 0.55 }),
+  board: new THREE.MeshStandardMaterial({ color: '#d8b987', map: T.wood, roughness: 0.7 }),
+  meat: new THREE.MeshStandardMaterial({ map: T.meat, normalMap: T.meatN, normalScale: new THREE.Vector2(1.1, 1.1), vertexColors: true, roughness: 0.48, side: THREE.DoubleSide }),
+  pan: new THREE.MeshStandardMaterial({ color: '#b9bdc2', map: T.steel, metalness: 0.75, roughness: 0.72 }),
+  chunk: new THREE.MeshStandardMaterial({ map: T.meat, roughness: 0.5 }),
+};
+M.tile.map.colorSpace = THREE.SRGBColorSpace;
+
+// =====================================================================================================
+// 4. Dựng quầy kebab: sàn, tường, quầy trước/sau, biển, đèn, đường phố
+// =====================================================================================================
+const W = { click: [], labels: [], lights: {}, piles: {} };
+const SHOP = { x0: -2.85, x1: 2.85, back: -2.7, front: 0.45, ceil: 2.85 };
+function buildShop() {
+  // sàn trong quầy
+  const fl = add(scene, new THREE.PlaneGeometry(SHOP.x1 - SHOP.x0, SHOP.front - SHOP.back).rotateX(-Math.PI / 2), M.floor, 0, 0, (SHOP.front + SHOP.back) / 2, false);
+  fl.receiveShadow = true;
+  // tường sau + hai bên (gạch thẻ)
+  const bw = add(scene, new THREE.PlaneGeometry(SHOP.x1 - SHOP.x0, SHOP.ceil), M.tile, 0, SHOP.ceil / 2, SHOP.back, false);
+  [-1, 1].forEach((s) => { const g = new THREE.PlaneGeometry(SHOP.front - SHOP.back, SHOP.ceil); const w = add(scene, g, M.tile, s * SHOP.x1, SHOP.ceil / 2, (SHOP.front + SHOP.back) / 2, false); w.rotation.y = -s * Math.PI / 2; });
+  add(scene, new THREE.PlaneGeometry(SHOP.x1 - SHOP.x0, SHOP.front - SHOP.back).rotateX(Math.PI / 2), mat('#e9e3da', { roughness: 0.9 }), 0, SHOP.ceil, (SHOP.front + SHOP.back) / 2, false);
+  // đèn trần (tấm phát sáng)
+  [-1.3, 1.3].forEach((x) => { add(scene, rbox(1.1, 0.04, 0.32, 0.01), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff4e0', emissiveIntensity: 2.2 }), x, SHOP.ceil - 0.03, -1.1, false); });
+  // mặt tiền: dầm trên + biển hiệu + 2 cột + mái hiên
+  add(scene, rbox(SHOP.x1 - SHOP.x0 + 0.3, 0.6, 0.18, 0.02), mat('#2a1c14', { roughness: 0.6 }), 0, SHOP.ceil - 0.3 + 0.02, SHOP.front + 0.05);
+  const sign = add(scene, new THREE.PlaneGeometry(4.2, 0.62), new THREE.MeshStandardMaterial({ map: T.sign, emissive: '#ffffff', emissiveMap: T.signE, emissiveIntensity: 0.25, roughness: 0.4 }), 0, SHOP.ceil - 0.28, SHOP.front + 0.145, false);
+  W.signMat = sign.material;
+  [-1, 1].forEach((s) => add(scene, rbox(0.22, SHOP.ceil, 0.22, 0.02), mat('#2a1c14', { roughness: 0.6 }), s * (SHOP.x1 + 0.05), SHOP.ceil / 2, SHOP.front + 0.05));
+  const aw = cvs(256, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f2ece2' : '#b8321f'; x.fillRect(i * 32, 0, 32, h); } });
+  const awning = add(scene, new THREE.PlaneGeometry(SHOP.x1 - SHOP.x0 + 0.4, 0.95, 1, 1), new THREE.MeshStandardMaterial({ map: tex(aw, 5, 1), roughness: 0.8, side: THREE.DoubleSide }), 0, SHOP.ceil + 0.05, SHOP.front + 0.55);
+  awning.rotation.x = -Math.PI / 2 + 0.42;
+  // bảng menu hộp đèn trên tường sau
+  add(scene, rbox(2.3, 0.75, 0.06, 0.02), mat('#111'), 0.75, 2.22, SHOP.back + 0.04);
+  add(scene, new THREE.PlaneGeometry(2.2, 0.68), new THREE.MeshStandardMaterial({ map: T.menu, emissive: '#ffffff', emissiveMap: T.menu, emissiveIntensity: 0.55 }), 0.75, 2.22, SHOP.back + 0.075, false);
+  // ---- quầy trước (chỗ khách đứng ngoài) : mặt inox, thân ốp gỗ
+  const cf = { x0: -2.7, x1: 2.7, z: 0, d: 0.72, top: 0.95 };
+  W.counter = cf;
+  add(scene, rbox(cf.x1 - cf.x0, 0.05, cf.d, 0.012), M.steel, 0, cf.top - 0.025, cf.z);
+  add(scene, new THREE.BoxGeometry(cf.x1 - cf.x0 - 0.04, cf.top - 0.08, cf.d - 0.06), M.wood, 0, (cf.top - 0.05) / 2, cf.z + 0.01);
+  add(scene, new THREE.BoxGeometry(cf.x1 - cf.x0, 0.06, cf.d - 0.1), M.black, 0, 0.03, cf.z);
+  // kính chắn hơi (sneeze guard) phía khách
+  add(scene, new THREE.BoxGeometry(cf.x1 - cf.x0 - 0.3, 0.42, 0.008), M.glass, 0.1, cf.top + 0.24, 0.24, false);
+  [-2.5, -0.9, 0.9, 2.5].forEach((x) => add(scene, new THREE.CylinderGeometry(0.012, 0.012, 0.46, 10), M.chrome, x, cf.top + 0.22, 0.25));
+  add(scene, new THREE.CylinderGeometry(0.012, 0.012, 5.0, 10).rotateZ(Math.PI / 2), M.chrome, 0.1, cf.top + 0.45, 0.25);
+  // khay giao (phía khách, trước kính)
+  add(scene, rbox(1.1, 0.02, 0.26, 0.008), mat('#7a1e14', { roughness: 0.5 }), 0, cf.top + 0.01, 0.48 - 0.12);
+  // ---- quầy sau (lò kebab, máy ép)
+  const cb = { z: -2.25, d: 0.8, top: 0.92 };
+  W.back = cb;
+  add(scene, rbox(SHOP.x1 - SHOP.x0 - 0.1, 0.05, cb.d, 0.012), M.steel, 0, cb.top - 0.025, cb.z);
+  add(scene, new THREE.BoxGeometry(SHOP.x1 - SHOP.x0 - 0.14, cb.top - 0.06, cb.d - 0.05), M.steel, 0, (cb.top - 0.05) / 2, cb.z);
+  for (let i = 0; i < 6; i++) add(scene, new THREE.BoxGeometry(0.008, 0.6, 0.012), M.steelDark, -2.3 + i * 0.92, 0.45, cb.z + cb.d / 2 + 0.002);
+  // chụp hút khói trên lò
+  add(scene, rbox(1.6, 0.35, 0.75, 0.03), M.steel, -1.25, 2.5, -2.3);
+  // tủ lạnh đứng bên phải (trang trí)
+  add(scene, rbox(0.7, 1.95, 0.6, 0.03), M.steel, 2.35, 0.98, -2.3);
+  add(scene, new THREE.PlaneGeometry(0.6, 1.6), new THREE.MeshStandardMaterial({ color: '#9fd3ff', emissive: '#bfe6ff', emissiveIntensity: 0.25, roughness: 0.1, transparent: true, opacity: 0.6 }), 2.35, 1.05, -1.995, false);
+
+  // ---- vỉa hè + đường phố + nhà đối diện
+  add(scene, new THREE.PlaneGeometry(30, 2.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: T.paving, roughness: 0.85 }), 0, -0.005, SHOP.front + 1.3, false);
+  add(scene, new THREE.BoxGeometry(30, 0.14, 0.2), mat('#8b8680', { roughness: 0.8 }), 0, 0.0, SHOP.front + 2.6);
+  add(scene, new THREE.PlaneGeometry(40, 8).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: T.asphalt, roughness: 0.6 }), 0, -0.07, SHOP.front + 6.7, false);
+  for (let i = -8; i <= 8; i++) add(scene, new THREE.PlaneGeometry(1.4, 0.12).rotateX(-Math.PI / 2), mat('#e9e4d0'), i * 2.4, -0.06, SHOP.front + 6.7, false);
+  add(scene, new THREE.PlaneGeometry(40, 3).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: T.paving, roughness: 0.85 }), 0, 0, SHOP.front + 12, false);
+  W.farWin = [];
+  for (let i = 0; i < 7; i++) {
+    const h = 7 + (i * 37 % 6), w = 5.2;
+    const m = new THREE.MeshStandardMaterial({ map: windowsTex(31 + i * 7), roughness: 0.9, emissive: '#ffcf8a', emissiveIntensity: 0 });
+    const b = add(scene, new THREE.BoxGeometry(w, h, 3), m, -15 + i * 5.3, h / 2, SHOP.front + 15, false); W.farWin.push(m);
+  }
+  // nhà kế bên (che hai bên quầy)
+  [-1, 1].forEach((s) => add(scene, new THREE.BoxGeometry(8, 4.2, 6), mat(s < 0 ? '#c7b9a6' : '#a9b5b8', { roughness: 0.9 }), s * (SHOP.x1 + 4.1), 2.1, -0.8));
+  // đèn đường
+  W.streetLamps = [];
+  [-5, 5].forEach((x) => {
+    add(scene, new THREE.CylinderGeometry(0.05, 0.07, 4.2, 10), mat('#3c4148', { metalness: 0.6, roughness: 0.4 }), x, 2.1, SHOP.front + 2.4);
+    const hd = add(scene, rbox(0.5, 0.1, 0.22, 0.03), new THREE.MeshStandardMaterial({ color: '#ffe0a8', emissive: '#ffcc80', emissiveIntensity: 0 }), x, 4.15, SHOP.front + 2.2);
+    const L = new THREE.PointLight('#ffcf8a', 0, 9, 1.6); L.position.set(x, 3.9, SHOP.front + 2.1); scene.add(L);
+    W.streetLamps.push({ L, m: hd.material });
+  });
+  // bầu trời
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color('#5d9be0') }, bot: { value: new THREE.Color('#d6e6f2') } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 vP; void main(){ float h = clamp(vP.y*1.5+0.1,0.0,1.0); gl_FragColor = vec4(mix(bot, top, pow(h,0.8)),1.0); }',
+  }));
+  sky.frustumCulled = false; scene.add(sky); W.sky = sky;
+
+  // ánh sáng
+  const hemi = new THREE.HemisphereLight('#dfe9ff', '#5a4a3e', 0.45); scene.add(hemi); W.lights.hemi = hemi;
+  const sun = new THREE.DirectionalLight('#fff1dc', 1.6); sun.position.set(4, 9, 10); sun.target.position.set(0, 0, 0);
+  sun.castShadow = Q.lv > 0; sun.shadow.mapSize.set(Q.lv >= 2 ? 2048 : 1024, Q.lv >= 2 ? 2048 : 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -4, near: 1, far: 40 }); sun.shadow.bias = -0.0004;
+  scene.add(sun, sun.target); W.lights.sun = sun;
+  const sp1 = new THREE.SpotLight('#fff3e2', 9, 6, 1.0, 0.6, 1.3); sp1.position.set(0.2, 2.75, -0.6); sp1.target.position.set(0, 0.95, -0.05);
+  sp1.castShadow = Q.lv > 0; sp1.shadow.mapSize.set(1024, 1024); sp1.shadow.bias = -0.0003; scene.add(sp1, sp1.target);
+  const sp2 = new THREE.SpotLight('#fff0dc', 6, 6, 0.9, 0.6, 1.3); sp2.position.set(-0.8, 2.75, -1.6); sp2.target.position.set(-1.0, 0.95, -2.2); scene.add(sp2, sp2.target);
+  const fill = new THREE.PointLight('#ffe8cf', 1.5, 8, 1.4); fill.position.set(1.5, 2.4, -1.2); scene.add(fill);
+}
+buildShop();
+
+// =====================================================================================================
+// 5. Cây thịt doner xoay + dàn nướng
+// =====================================================================================================
+const SH = 28, SA = 48, DENS = 350000; // g/m³ (thịt ép)
+const HEAT = [0, 0.03, 0.055, 0.09];
+const COOK_COL = [[0, [0.82, 0.42, 0.42]], [0.45, [0.76, 0.5, 0.38]], [0.8, [0.6, 0.34, 0.17]], [1.15, [0.45, 0.24, 0.11]], [1.5, [0.24, 0.12, 0.06]], [2, [0.08, 0.05, 0.03]]];
+function cookColor(c, out) {
+  for (let i = 1; i < COOK_COL.length; i++) if (c <= COOK_COL[i][0] || i === COOK_COL.length - 1) { const [a, ca] = COOK_COL[i - 1], [b, cb] = COOK_COL[i], k = clamp((c - a) / (b - a), 0, 1); out[0] = lerp(ca[0], cb[0], k); out[1] = lerp(ca[1], cb[1], k); out[2] = lerp(ca[2], cb[2], k); return out; }
+  return out;
+}
+function cookQ(c) { if (c < 0.3) return 0; if (c < 0.75) return 0.15 + 0.85 * (c - 0.3) / 0.45; if (c <= 1.25) return 1; if (c < 1.75) return 1 - 0.85 * (c - 1.25) / 0.5; return 0.1; }
+function cookName(c) { return c < 0.3 ? 'Sống' : c < 0.7 ? 'Tái' : c <= 1.25 ? 'Vàng đẹp' : c < 1.6 ? 'Sém' : 'Cháy'; }
+
+class Spit {
+  constructor(kind, x, z) {
+    this.kind = kind; this.x = x; this.z = z; this.y0 = 1.05; this.h = 0.55; this.rMin = 0.03;
+    this.rTop = kind === 'beef' ? 0.165 : 0.15; this.rBot = 0.1;
+    this.r = new Float32Array(SH * SA); this.c = new Float32Array(SH * SA);
+    this.rot = Math.random() * TAU; this.spin = true; this.heat = 2; this.tCol = 0;
+    const g = this.group = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    const base = 0.95;
+    add(g, rbox(0.52, 0.09, 0.5, 0.02), M.steel, 0, base + 0.045, -0.02);
+    this.tray = add(g, rbox(0.46, 0.035, 0.26, 0.01), M.steel, 0, base + 0.105, 0.14);
+    add(g, rbox(0.56, 0.86, 0.06, 0.02), M.steel, 0, base + 0.5, -0.27);                  // khung dàn nướng
+    this.burnMat = new THREE.MeshStandardMaterial({ color: '#2a120a', map: T.burner, emissive: '#ff6a1a', emissiveMap: T.burner, emissiveIntensity: 1.2, roughness: 0.8 });
+    for (let i = 0; i < 3; i++) add(g, new THREE.PlaneGeometry(0.42, 0.19), this.burnMat, 0, base + 0.22 + i * 0.21, -0.238, false);
+    [-1, 1].forEach((s) => { const w = add(g, rbox(0.06, 0.8, 0.22, 0.012), M.steel, s * 0.27, base + 0.5, -0.17); w.rotation.y = s * 0.5; });
+    add(g, rbox(0.5, 0.11, 0.46, 0.02), M.steel, 0, base + 0.94, -0.03);                   // hộp mô tơ
+    add(g, new THREE.CylinderGeometry(0.008, 0.008, 0.88, 8), M.chrome, 0, base + 0.48, 0);
+    add(g, new THREE.CylinderGeometry(0.17, 0.17, 0.012, 32), M.steel, 0, this.y0 + this.h + 0.012, 0);
+    add(g, new THREE.CylinderGeometry(0.17, 0.17, 0.012, 32), M.steel, 0, this.y0 - 0.01, 0);
+    this.light = new THREE.PointLight('#ff7a2a', 1, 1.2, 2); this.light.position.set(0, base + 0.45, -0.12); g.add(this.light);
+    // lưới hình học cây thịt: hàng 0 = tâm đáy, 1..SH+1 = vòng, SH+2 = tâm đỉnh
+    const rows = SH + 3, cols = SA + 1, n = rows * cols;
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
+    for (let rI = 0; rI < rows; rI++) for (let cI = 0; cI < cols; cI++) { const k = rI * cols + cI; uv[k * 2] = cI / SA * 4; uv[k * 2 + 1] = clamp(rI - 1, 0, SH) / SH * 2.5; }
+    for (let rI = 0; rI < rows - 1; rI++) for (let cI = 0; cI < SA; cI++) { const a = rI * cols + cI, b = a + 1, c = a + cols, d = c + 1; idx.push(a, b, c, b, d, c); }
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.BufferAttribute(col, 3)); bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); bg.setIndex(idx);
+    this.geo = bg; this.cols = cols; this.rows = rows;
+    this.meat = new THREE.Mesh(bg, M.meat); this.meat.castShadow = Q.lv > 0; this.meat.receiveShadow = true; this.meat.userData.spit = this; g.add(this.meat);
+    this.full = 0; this.load(1, 0.9); this.full = this.grams();
+  }
+  load(frac, cook) {
+    for (let b = 0; b < SH; b++) {
+      const r0 = lerp(this.rBot, this.rTop, Math.pow((b + 0.5) / SH, 0.8)) + Math.sin(b * 1.9) * 0.002;
+      for (let s = 0; s < SA; s++) { const i = b * SA + s, rr = r0 + (Math.random() - 0.5) * 0.003; this.r[i] = Math.sqrt(this.rMin * this.rMin + (rr * rr - this.rMin * this.rMin) * clamp(frac, 0, 1)); this.c[i] = cook + (Math.random() - 0.5) * 0.12; }
+    }
+    this.rebuild(true);
+  }
+  grams() { let v = 0; const dA = TAU / SA, dh = this.h / SH; for (let i = 0; i < this.r.length; i++) v += (this.r[i] * this.r[i] - this.rMin * this.rMin) / 2 * dA * dh; return v * DENS; }
+  frac() { return this.full ? this.grams() / this.full : 1; }
+  cell(b, s) { b = clamp(b, 0, SH - 1); s = (s + SA) % SA; return b * SA + s; }
+  rebuild(geomToo) {
+    const P = this.geo.attributes.position.array, C = this.geo.attributes.color.array, cols = this.cols, tmp = [0, 0, 0];
+    for (let rI = 0; rI < this.rows; rI++) {
+      const y = this.y0 + clamp(rI - 1, 0, SH) / SH * this.h;
+      for (let cI = 0; cI < cols; cI++) {
+        const k = rI * cols + cI, a = cI / SA * TAU;
+        let rr = 0, cc = 0;
+        if (rI > 0 && rI < this.rows - 1) {
+          const b1 = rI - 2, b2 = rI - 1, s1 = cI - 1, s2 = cI;
+          const i1 = this.cell(b1, s1), i2 = this.cell(b1, s2), i3 = this.cell(b2, s1), i4 = this.cell(b2, s2);
+          rr = (this.r[i1] + this.r[i2] + this.r[i3] + this.r[i4]) / 4; cc = (this.c[i1] + this.c[i2] + this.c[i3] + this.c[i4]) / 4;
+        } else { const b = rI === 0 ? 0 : SH - 1; let s2 = 0; for (let s = 0; s < SA; s++) s2 += this.c[b * SA + s]; cc = s2 / SA * 0.7; }
+        if (geomToo) { P[k * 3] = Math.sin(a) * rr; P[k * 3 + 1] = y; P[k * 3 + 2] = Math.cos(a) * rr; }
+        cookColor(cc, tmp); C[k * 3] = tmp[0]; C[k * 3 + 1] = tmp[1]; C[k * 3 + 2] = tmp[2];
+      }
+    }
+    this.geo.attributes.color.needsUpdate = true;
+    if (geomToo) { this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals(); this.geo.computeBoundingSphere(); }
+  }
+  update(dt, idle) {
+    if (this.spin) this.rot += dt * 0.55;
+    this.meat.rotation.y = this.rot;
+    const lvl = idle ? 0 : HEAT[this.heat];
+    if (lvl > 0) for (let s = 0; s < SA; s++) {
+      const e = Math.cos(s / SA * TAU + this.rot - Math.PI); if (e <= 0) continue;
+      const ex = Math.pow(e, 1.4) * lvl * dt;
+      for (let b = 0; b < SH; b++) { const i = b * SA + s; if (this.r[i] <= this.rMin + 1e-4) continue; this.c[i] = Math.min(2.2, this.c[i] + ex * (0.55 + this.r[i] / 0.3)); }
+    }
+    this.burnMat.emissiveIntensity = 0.15 + this.heat * 0.6 + Math.sin(performance.now() / 90) * 0.04 * this.heat;
+    this.light.intensity = this.heat * 0.45;
+    this.tCol -= dt; if (this.tCol <= 0) { this.tCol = 0.08; this.rebuild(false); }
+  }
+  camAngle() { return Math.atan2(camera.position.x - this.x, camera.position.z - this.z); }
+  /** cắt lát ở độ cao y (thế giới) phía đối diện máy quay; trả về {g, q, cook} */
+  slice(dt, y, rate) {
+    const bc = (y - this.y0) / this.h * SH; const out = { g: 0, q: 0, cook: 0 };
+    if (bc < -1 || bc > SH + 1) return out;
+    const ca = this.camAngle(), dA = TAU / SA, dh = this.h / SH;
+    for (let b = Math.floor(bc - 2); b <= Math.ceil(bc + 2); b++) {
+      if (b < 0 || b >= SH) continue;
+      const wb = 1 - Math.abs(b + 0.5 - bc) / 2.6; if (wb <= 0) continue;
+      for (let s = 0; s < SA; s++) {
+        const da = wrapA(s / SA * TAU + this.rot - ca); if (Math.abs(da) > 0.5) continue;
+        const i = b * SA + s, avail = this.r[i] - this.rMin; if (avail <= 0) continue;
+        const t = Math.min(avail, rate * dt * wb * Math.cos(da / 0.5 * Math.PI / 2));
+        const r1 = this.r[i], r2 = r1 - t, g = (r1 * r1 - r2 * r2) / 2 * dA * dh * DENS;
+        out.g += g; out.q += g * cookQ(this.c[i]); out.cook += g * this.c[i];
+        this.r[i] = r2; this.c[i] = Math.max(0, this.c[i] - t * 160);
+      }
+    }
+    if (out.g > 0) this.rebuild(true);
+    return out;
+  }
+  /** độ chín trung bình mặt trước theo từng dải cao (cho đồng hồ) */
+  frontProfile() {
+    const ca = this.camAngle(), out = [];
+    for (let b = 0; b < SH; b++) { let s1 = 0, n = 0, rr = 0; for (let s = 0; s < SA; s++) { const da = wrapA(s / SA * TAU + this.rot - ca); if (Math.abs(da) > 0.45) continue; const i = b * SA + s; s1 += this.c[i]; rr += this.r[i]; n++; } out.push({ c: n ? s1 / n : 0, r: n ? rr / n : 0 }); }
+    return out;
+  }
+  surfR(y) { const b = clamp(Math.floor((y - this.y0) / this.h * SH), 0, SH - 1); const p = this.frontProfile()[b]; return p ? p.r : this.rMin; }
+}
+
+// =====================================================================================================
+// 6. Quầy làm bánh: máy ép, bánh, khay thịt, khay rau, chai sốt, tủ nước, thớt
+// =====================================================================================================
+const CT = 0.95; // mặt quầy trước
+const prep = new THREE.Group(); scene.add(prep);
+function clickable(o, act, label, at) { o.traverse((m) => { m.userData.act = act; }); W.click.push(o); if (label) W.labels.push({ act, label, o, at: at || 0.12 }); return o; }
+const LAYOUT = { press: 2.25, banhmi: 1.83, wrap: 1.5, box: 1.18, board: 0.68, pan0: 0.12, pan1: -0.22, well: -1.52, sauce: -1.95, cooler: -2.42 };
+// máy ép bánh (panini)
+const press = new THREE.Group(); press.position.set(LAYOUT.press, CT, -0.15); prep.add(press);
+add(press, rbox(0.36, 0.07, 0.34, 0.015), M.steel, 0, 0.035, 0);
+const plateTex = tex(cvs(128, 128, (x, w, h) => { x.fillStyle = '#2b2b2b'; x.fillRect(0, 0, w, h); x.fillStyle = '#4b4b4b'; for (let i = 0; i < 10; i++) x.fillRect(i * 13 + 3, 0, 6, h); }), 1, 1);
+add(press, new THREE.BoxGeometry(0.3, 0.012, 0.28), new THREE.MeshStandardMaterial({ map: plateTex, metalness: 0.6, roughness: 0.5 }), 0, 0.076, 0, false);
+const lid = new THREE.Group(); lid.position.set(0, 0.08, -0.15); press.add(lid);
+add(lid, rbox(0.36, 0.06, 0.34, 0.015), M.steel, 0, 0.03, 0.16);
+add(lid, new THREE.CylinderGeometry(0.014, 0.014, 0.32, 10).rotateZ(Math.PI / 2), M.black, 0, 0.07, 0.34);
+const pressGlow = add(press, new THREE.BoxGeometry(0.3, 0.004, 0.27), new THREE.MeshStandardMaterial({ color: '#ff5a1a', emissive: '#ff5a1a', emissiveIntensity: 0 }), 0, 0.083, 0, false);
+clickable(press, 'press', '♨️ Máy ép', 0.25);
+// rổ bánh mì / chồng bánh lavash / chồng hộp
+function breadMesh(base, toast = 0) {
+  const g = new THREE.Group(), tint = new THREE.Color().setRGB(1 - toast * 0.25, 1 - toast * 0.38, 1 - toast * 0.55);
+  if (base === 'banhmi') {
+    const m = new THREE.MeshStandardMaterial({ map: T.bread, normalMap: T.breadN, roughness: 0.65, color: tint });
+    const b = add(g, new THREE.CapsuleGeometry(0.042, 0.2, 6, 16).rotateZ(Math.PI / 2), m, 0, 0.035, 0); b.scale.set(1, 0.75, 1);
+    add(g, new THREE.BoxGeometry(0.22, 0.006, 0.03), new THREE.MeshStandardMaterial({ color: '#f5e3c0', roughness: 0.9 }), 0, 0.066, 0, false);
+  } else if (base === 'wrap') {
+    const m = new THREE.MeshStandardMaterial({ map: T.lavash, roughness: 0.8, color: tint, side: THREE.DoubleSide });
+    add(g, new THREE.CylinderGeometry(0.15, 0.15, 0.006, 40), m, 0, 0.004, 0);
+  } else {
+    const m = new THREE.MeshStandardMaterial({ map: T.kraft, roughness: 0.85, side: THREE.DoubleSide });
+    add(g, new THREE.BoxGeometry(0.22, 0.004, 0.16), m, 0, 0.002, 0);
+    [[0, 0.03, 0.08, 0.22, 0.06, 0.004], [0, 0.03, -0.08, 0.22, 0.06, 0.004], [0.11, 0.03, 0, 0.004, 0.06, 0.16], [-0.11, 0.03, 0, 0.004, 0.06, 0.16]].forEach(([x, y, z, w, h, d]) => add(g, new THREE.BoxGeometry(w, h, d), m, x, y, z));
+  }
+  return g;
+}
+const bin1 = new THREE.Group(); bin1.position.set(LAYOUT.banhmi, CT, -0.15); prep.add(bin1);
+add(bin1, new THREE.CylinderGeometry(0.15, 0.12, 0.09, 24, 1, true), mat('#8a5a2b', { roughness: 0.8, side: THREE.DoubleSide }), 0, 0.045, 0);
+for (let i = 0; i < 5; i++) { const b = breadMesh('banhmi'); b.position.set((i % 2 - 0.5) * 0.07, 0.04 + Math.floor(i / 2) * 0.03, (i % 3 - 1) * 0.06); b.rotation.y = i * 0.7; b.scale.setScalar(0.6); bin1.add(b); }
+clickable(bin1, 'base:banhmi', '🥖 Bánh mì', 0.18);
+const bin2 = new THREE.Group(); bin2.position.set(LAYOUT.wrap, CT, -0.15); prep.add(bin2);
+for (let i = 0; i < 8; i++) { const b = breadMesh('wrap'); b.position.y = i * 0.007; b.scale.setScalar(0.85); b.rotation.y = i; bin2.add(b); }
+clickable(bin2, 'base:wrap', '🫓 Bánh cuốn', 0.16);
+const bin3 = new THREE.Group(); bin3.position.set(LAYOUT.box, CT, -0.15); prep.add(bin3);
+for (let i = 0; i < 6; i++) { const b = breadMesh('box'); b.position.y = i * 0.012; b.scale.setScalar(0.85); bin3.add(b); }
+clickable(bin3, 'base:box', '📦 Hộp', 0.18);
+// thớt (bánh đang làm nằm ở đây)
+const boardG = new THREE.Group(); boardG.position.set(LAYOUT.board, CT, -0.15); prep.add(boardG);
+add(boardG, rbox(0.46, 0.025, 0.34, 0.01), M.board, 0, 0.012, 0);
+const boardItemG = new THREE.Group(); boardItemG.position.y = 0.025; boardG.add(boardItemG);
+// khay thịt giữ nóng (mỗi loại thịt một khay)
+function makePile(max, w, d) {
+  const im = new THREE.InstancedMesh(geo('chunk', () => new THREE.BoxGeometry(0.03, 0.007, 0.018)), M.chunk, max);
+  im.count = 0; im.castShadow = false; im.receiveShadow = true;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < max; i++) { const lay = Math.floor(i / 40); e.set((Math.random() - 0.5) * 0.8, Math.random() * TAU, (Math.random() - 0.5) * 0.8); q.setFromEuler(e); m4.compose(new THREE.Vector3((Math.random() - 0.5) * w * (1 - lay * 0.15), 0.006 + lay * 0.008 + Math.random() * 0.004, (Math.random() - 0.5) * d * (1 - lay * 0.15)), q, one); im.setMatrixAt(i, m4); im.setColorAt(i, new THREE.Color(1, 1, 1)); }
+  return im;
+}
+const pans = [];
+['beef', 'chicken'].forEach((k, i) => {
+  const g = new THREE.Group(); g.position.set(i ? LAYOUT.pan1 : LAYOUT.pan0, CT, -0.15); prep.add(g);
+  add(g, rbox(0.3, 0.05, 0.3, 0.01), M.pan, 0, 0.025, 0);
+  add(g, new THREE.BoxGeometry(0.27, 0.004, 0.27), mat('#4a4d52', { roughness: 0.8, metalness: 0.4 }), 0, 0.049, 0, false);
+  const pile = makePile(160, 0.24, 0.24); pile.position.y = 0.045; g.add(pile);
+  const p2 = makePile(120, 0.38, 0.2);
+  clickable(g, 'meat:' + k, k === 'beef' ? '🐄 Thịt bò' : '🐔 Thịt gà', 0.14);
+  g.visible = i === 0;
+  pans.push({ k, g, pile, trayPile: p2 });
+});
+// đèn giữ nóng (nâng cấp)
+const heatLamp = new THREE.Group(); heatLamp.position.set((LAYOUT.pan0 + LAYOUT.pan1) / 2, CT + 0.5, -0.2); prep.add(heatLamp); heatLamp.visible = false;
+add(heatLamp, rbox(0.6, 0.05, 0.16, 0.02), M.steel, 0, 0, 0);
+add(heatLamp, new THREE.BoxGeometry(0.52, 0.01, 0.1), new THREE.MeshStandardMaterial({ color: '#ff3a1a', emissive: '#ff4a1a', emissiveIntensity: 2.2 }), 0, -0.03, 0, false);
+[-0.28, 0.28].forEach((x) => add(heatLamp, new THREE.CylinderGeometry(0.008, 0.008, 0.5, 8), M.chrome, x, -0.25, 0.05));
+// khay rau giữ lạnh (6 ngăn)
+const TOPS = ['salad', 'tomato', 'onion', 'cucumber', 'cabbage', 'cheese'];
+const TOPC = { salad: '#5fae3f', tomato: '#d6382b', onion: '#efe2ec', cucumber: '#9bc46a', cabbage: '#7b2f6b', cheese: '#f2c94c' };
+const topGeo = {
+  salad: () => new THREE.IcosahedronGeometry(0.014, 0).scale(1.4, 0.35, 1),
+  tomato: () => new THREE.CylinderGeometry(0.016, 0.016, 0.005, 10, 1, false, 0, Math.PI),
+  onion: () => new THREE.TorusGeometry(0.014, 0.0025, 4, 12).rotateX(Math.PI / 2),
+  cucumber: () => new THREE.CylinderGeometry(0.013, 0.013, 0.004, 10),
+  cabbage: () => new THREE.BoxGeometry(0.03, 0.003, 0.004),
+  cheese: () => new THREE.BoxGeometry(0.025, 0.004, 0.006),
+};
+const well = new THREE.Group(); well.position.set(LAYOUT.well, CT, -0.15); prep.add(well);
+add(well, rbox(1.12, 0.06, 0.4, 0.01), M.steel, 0.45, 0.03, 0);
+const bins = {};
+TOPS.forEach((k, i) => {
+  const g = new THREE.Group(); g.position.set((i % 3) * 0.37 + 0.08, 0, i < 3 ? -0.09 : 0.09); well.add(g);
+  add(g, rbox(0.34, 0.06, 0.17, 0.008), M.steelDark, 0, 0.035, 0);
+  const n = 70, im = new THREE.InstancedMesh(geo('top' + k, topGeo[k]), mat(TOPC[k], { roughness: k === 'tomato' || k === 'cucumber' ? 0.35 : 0.6 }), n);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  for (let j = 0; j < n; j++) { e.set((Math.random() - 0.5) * 0.6, Math.random() * TAU, (Math.random() - 0.5) * 0.6); q.setFromEuler(e); m4.compose(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.06 + Math.random() * 0.012, (Math.random() - 0.5) * 0.14), q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(j, m4); im.setColorAt(j, c.set(TOPC[k]).offsetHSL(0, 0, (Math.random() - 0.5) * 0.12)); }
+  g.add(im); bins[k] = { g, im, n };
+  clickable(g, 'top:' + k, null, 0.1);
+});
+// kính chắn bên trên khay rau
+add(well, new THREE.BoxGeometry(1.12, 0.006, 0.3), M.glass, 0.45, 0.34, 0.06, false);
+// chai sốt
+const SAUCES = ['garlic', 'chili', 'bbq'], SAUCEC = { garlic: '#f4efe4', chili: '#c62a1c', bbq: '#5a2a14' };
+const bottles = {};
+const btlGeo = geo('btl', () => new THREE.LatheGeometry([[0, 0], [0.034, 0], [0.038, 0.01], [0.038, 0.15], [0.03, 0.175], [0.012, 0.19], [0.0, 0.19]].map(([r, y]) => new THREE.Vector2(r, y)), 24));
+SAUCES.forEach((k, i) => {
+  const g = new THREE.Group(); g.position.set(LAYOUT.sauce + (i - 1) * 0.13, CT, -0.15); prep.add(g);
+  add(g, btlGeo, new THREE.MeshPhysicalMaterial({ color: SAUCEC[k], roughness: 0.25, clearcoat: 0.6 }), 0, 0, 0);
+  add(g, new THREE.ConeGeometry(0.01, 0.06, 12), mat(k === 'garlic' ? '#c62a1c' : '#f4efe4'), 0, 0.22, 0);
+  bottles[k] = g; clickable(g, 'sauce:' + k, null, 0.3);
+});
+// tủ mát mini (nước uống)
+const cooler = new THREE.Group(); cooler.position.set(LAYOUT.cooler, CT, -0.15); prep.add(cooler);
+add(cooler, rbox(0.3, 0.46, 0.34, 0.02), mat('#c0392b', { roughness: 0.4 }), 0, 0.23, 0);
+add(cooler, new THREE.BoxGeometry(0.24, 0.38, 0.005), M.glass, 0, 0.23, 0.172, false);
+add(cooler, new THREE.BoxGeometry(0.24, 0.01, 0.02), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#e8f6ff', emissiveIntensity: 1.5 }), 0, 0.41, 0.15, false);
+for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) add(cooler, new THREE.CylinderGeometry(0.022, 0.022, 0.09, 14), mat(['#f4f4f0', '#c0392b', '#e2b33a'][(i + j) % 3], { metalness: 0.6, roughness: 0.3 }), -0.08 + i * 0.053, 0.1 + j * 0.15, 0.05, false);
+clickable(cooler, 'cooler', '🥤 Nước', 0.5);
+// dán nhãn chữ cho rau, sốt
+const NAMES = { salad: '🥬 Xà lách', tomato: '🍅 Cà chua', onion: '🧅 Hành tây', cucumber: '🥒 Dưa leo', cabbage: '🟣 Bắp cải', cheese: '🧀 Phô mai', garlic: '⚪ Sốt tỏi', chili: '🔴 Tương ớt', bbq: '🟤 Sốt BBQ' };
+TOPS.forEach((k) => W.labels.push({ act: 'top:' + k, label: NAMES[k], o: bins[k].g, at: 0.1 }));
+SAUCES.forEach((k) => W.labels.push({ act: 'sauce:' + k, label: NAMES[k], o: bottles[k], at: 0.3 }));
+// khay giao (phía khách)
+const trayG = new THREE.Group(); trayG.position.set(0, CT + 0.02, 0.36); scene.add(trayG);
+
+// lò kebab
+const spits = [new Spit('beef', -1.55, -2.0)];
+function ensureSpit2() { if (S.up.spit2 && spits.length < 2) { const s = new Spit('chicken', -0.8, -2.0); s.load(S.left.chicken ?? 0, 0.9); spits.push(s); } pans[1].g.visible = spits.length > 1; }
+// dao lạng thịt
+const knife = new THREE.Group(); scene.add(knife); knife.visible = false;
+{
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.3, 0); sh.quadraticCurveTo(0.34, 0.02, 0.3, 0.045); sh.lineTo(0, 0.05); sh.lineTo(0, 0);
+  const blade = add(knife, new THREE.ExtrudeGeometry(sh, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0015, bevelSegments: 1 }), M.chrome, 0, -0.025, 0, false);
+  blade.rotation.y = Math.PI;
+  add(knife, new THREE.CapsuleGeometry(0.014, 0.1, 4, 10).rotateZ(Math.PI / 2), M.black, 0.065, 0, 0.001, false);
+}
+// mảnh thịt rơi
+const SHV = 70, shavings = new THREE.InstancedMesh(geo('chunk', () => new THREE.BoxGeometry(0.03, 0.007, 0.018)), M.chunk, SHV); shavings.count = SHV; scene.add(shavings);
+const shv = Array.from({ length: SHV }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0 }));
+// khói + hơi nóng
+const glowTex = tex(cvs(64, 64, (x, w) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }));
+const smoke = Array.from({ length: Q.lv ? 26 : 12 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#d8d2cc', transparent: true, opacity: 0, depthWrite: false })); scene.add(s); return { s, t: i / 26 * 3, sp: 0 }; });
+
+// =====================================================================================================
+// 7. Người (khách) dựng bằng code, tỉ lệ người thật, có hoạt ảnh
+// =====================================================================================================
+const SKIN = ['#f3d2b8', '#e8bf9c', '#d6a27c', '#b67f58', '#8a5a3c'];
+const HAIRC = ['#1b1512', '#2f221a', '#4a3020', '#6e4a2c', '#b48a5a', '#8c8c8c'];
+const SHIRT = ['#2d4f7c', '#b23a3a', '#e8e4da', '#3f6e4a', '#222', '#c98a2b', '#6b4f8a', '#87a8c8', '#d96c4a'];
+const PANTS = ['#2b3a55', '#1d1d22', '#6d6250', '#3e4a5a', '#4a3b2e'];
+const TYPES = [{ k: 'student', pat: 1.15, tip: 0.6, sp: 1.25 }, { k: 'office', pat: 0.8, tip: 1.3, sp: 1.35 }, { k: 'worker', pat: 1.0, tip: 0.9, sp: 1.2 }, { k: 'tourist', pat: 1.2, tip: 1.8, sp: 1.05 }, { k: 'elder', pat: 1.4, tip: 1.0, sp: 0.85 }];
+function capsule(r, len) { return geo(`cap${r}_${len}`, () => new THREE.CapsuleGeometry(r, len, 6, 14).translate(0, -len / 2 - r * 0.3, 0)); }
+function makePerson(r) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const sex = r() < 0.5 ? 'f' : 'm', H = (sex === 'f' ? 1.62 : 1.74) + (r() - 0.5) * 0.12, wide = sex === 'f' ? 0.92 : 1.0;
+  body.scale.setScalar(H / 1.74);
+  const skin = mat(pick(SKIN, r), { roughness: 0.55 }), shirt = mat(pick(SHIRT, r), { roughness: 0.82 }), pants = mat(pick(PANTS, r), { roughness: 0.85 }), shoe = mat(pick(['#1a1a1a', '#f0f0f0', '#5a3a22'], r), { roughness: 0.5 }), hairM = mat(pick(HAIRC, r), { roughness: 0.5 });
+  const longSleeve = r() < 0.45;
+  const R = { root, body };
+  const hips = new THREE.Group(); hips.position.y = 0.93; body.add(hips); R.hips = hips;
+  add(hips, new THREE.SphereGeometry(0.16, 18, 12), pants, 0, -0.02, 0).scale.set(1.0 * wide, 0.6, 0.62);
+  const leg = (s) => {
+    const th = new THREE.Group(); th.position.set(s * 0.09 * wide, -0.03, 0); hips.add(th);
+    add(th, capsule(0.068, 0.34), pants);
+    const sh = new THREE.Group(); sh.position.y = -0.43; th.add(sh);
+    add(sh, capsule(0.054, 0.34), pants);
+    const ft = new THREE.Group(); ft.position.y = -0.43; sh.add(ft);
+    add(ft, rbox(0.09, 0.07, 0.25, 0.03), shoe, 0, -0.02, 0.05);
+    return { th, sh, ft };
+  };
+  R.legL = leg(-1); R.legR = leg(1);
+  const spine = new THREE.Group(); spine.position.y = 0.02; hips.add(spine); R.spine = spine;
+  const prof = sex === 'f' ? [[0, 0], [0.15, 0], [0.135, 0.15], [0.15, 0.3], [0.17, 0.42], [0.165, 0.5], [0.12, 0.55], [0.05, 0.57], [0, 0.57]] : [[0, 0], [0.155, 0], [0.155, 0.15], [0.175, 0.32], [0.19, 0.45], [0.19, 0.51], [0.13, 0.56], [0.05, 0.58], [0, 0.58]];
+  const torso = add(spine, geo('torso' + sex, () => new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 22)), shirt, 0, 0, 0); torso.scale.set(1, 1, 0.62);
+  const neck = new THREE.Group(); neck.position.y = 0.56; spine.add(neck); R.neck = neck;
+  add(neck, new THREE.CylinderGeometry(0.045, 0.05, 0.1, 12), skin, 0, 0.04, 0);
+  const head = new THREE.Group(); head.position.y = 0.17; neck.add(head); R.head = head;
+  add(head, new THREE.SphereGeometry(0.105, 24, 18), skin, 0, 0, 0).scale.set(0.9, 1.12, 1.0);
+  add(head, new THREE.SphereGeometry(0.06, 16, 12), skin, 0, -0.07, 0.035).scale.set(1, 0.8, 1);
+  [-1, 1].forEach((s) => {
+    add(head, new THREE.SphereGeometry(0.022, 10, 8), skin, s * 0.093, 0, 0).scale.set(0.5, 1, 0.8);
+    add(head, new THREE.SphereGeometry(0.0125, 12, 10), mat('#f6f3ee', { roughness: 0.3 }), s * 0.034, 0.015, 0.088, false);
+    add(head, new THREE.SphereGeometry(0.0075, 10, 8), mat('#2a1a10', { roughness: 0.2 }), s * 0.034, 0.015, 0.098, false);
+    const br = add(head, new THREE.BoxGeometry(0.03, 0.006, 0.008), hairM, s * 0.034, 0.04, 0.094, false); br.rotation.z = -s * 0.12;
+  });
+  add(head, new THREE.ConeGeometry(0.012, 0.035, 8).rotateX(Math.PI / 2), skin, 0, -0.01, 0.105, false);
+  const mouth = add(head, new THREE.TorusGeometry(0.016, 0.003, 6, 12, Math.PI), mat('#8a3a32'), 0, -0.045, 0.092, false); mouth.rotation.z = Math.PI; R.mouth = mouth;
+  // tóc
+  const style = sex === 'f' ? pick(['long', 'bun', 'bob', 'pony'], r) : pick(['short', 'short', 'cap', 'buzz'], r);
+  const cap = add(head, new THREE.SphereGeometry(0.112, 22, 14, 0, TAU, 0, Math.PI * 0.55), hairM, 0, 0.012, -0.005); cap.scale.set(0.94, 1.1, 1.05); cap.rotation.x = -0.25;
+  if (style === 'long') add(head, new THREE.CapsuleGeometry(0.08, 0.16, 6, 12), hairM, 0, -0.08, -0.05).scale.set(1.15, 1, 0.6);
+  if (style === 'bob') add(head, new THREE.SphereGeometry(0.115, 18, 12), hairM, 0, -0.02, -0.02).scale.set(1.0, 0.9, 1.0);
+  if (style === 'bun') add(head, new THREE.SphereGeometry(0.045, 14, 10), hairM, 0, 0.09, -0.08);
+  if (style === 'pony') add(head, new THREE.CapsuleGeometry(0.03, 0.14, 4, 10), hairM, 0, -0.02, -0.12).rotation.x = 0.4;
+  if (style === 'cap') { const hc = mat(pick(['#c0392b', '#1d3557', '#2a2a2a', '#e9c46a'], r), { roughness: 0.6 }); add(head, new THREE.SphereGeometry(0.118, 20, 12, 0, TAU, 0, Math.PI * 0.5), hc, 0, 0.02, 0).scale.set(0.95, 0.9, 1.05); add(head, new THREE.CylinderGeometry(0.08, 0.08, 0.008, 20, 1, false, -1.2, 2.4), hc, 0, 0.035, 0.06); }
+  if (r() < 0.25) { const gm = mat('#111', { metalness: 0.4, roughness: 0.3 }); [-1, 1].forEach((s) => add(head, new THREE.TorusGeometry(0.018, 0.0025, 6, 16), gm, s * 0.034, 0.015, 0.1, false)); }
+  const arm = (s) => {
+    const sh = new THREE.Group(); sh.position.set(s * 0.2 * wide, 0.5, 0); spine.add(sh);
+    add(sh, new THREE.SphereGeometry(0.055, 12, 10), shirt, 0, -0.01, 0);
+    add(sh, capsule(0.045, 0.24), shirt);
+    const el = new THREE.Group(); el.position.y = -0.31; sh.add(el);
+    add(el, capsule(0.038, 0.22), longSleeve ? shirt : skin);
+    const hd = new THREE.Group(); hd.position.y = -0.28; el.add(hd);
+    add(hd, new THREE.SphereGeometry(0.042, 12, 10), skin, 0, -0.02, 0).scale.set(0.8, 1.2, 0.55);
+    const hold = new THREE.Group(); hold.position.set(0, -0.05, 0.03); hd.add(hold);
+    return { sh, el, hd, hold };
+  };
+  R.armL = arm(-1); R.armR = arm(1);
+  if (r() < 0.3) add(spine, rbox(0.26, 0.32, 0.12, 0.04), mat(pick(['#3a3a3a', '#7a4a2a', '#2d4f7c'], r), { roughness: 0.7 }), 0, 0.3, -0.15);
+  R.H = H;
+  return R;
+}
+class Anim {
+  constructor(R) { this.R = R; this.ph = Math.random() * 6; this.t = Math.random() * 9; this.pose = 'idle'; }
+  update(dt, speed) {
+    const R = this.R; this.t += dt; const walk = clamp(speed / 1.2, 0, 1);
+    this.ph += dt * (2 + speed * 4.6);
+    const sw = Math.sin(this.ph) * 0.5 * walk, sw2 = Math.cos(this.ph);
+    R.hips.position.y = 0.93 + Math.abs(Math.sin(this.ph)) * 0.03 * walk + Math.sin(this.t * 2) * 0.004;
+    R.legL.th.rotation.x = -sw; R.legR.th.rotation.x = sw;
+    R.legL.sh.rotation.x = Math.max(0, -sw2) * 0.8 * walk; R.legR.sh.rotation.x = Math.max(0, sw2) * 0.8 * walk;
+    R.spine.rotation.set(Math.sin(this.t * 2) * 0.01, sw * 0.15, 0);
+    let aL = sw * 0.8, aR = -sw * 0.8, eL = -0.12, eR = -0.12, zR = 0.06, zL = -0.06;
+    if (this.pose === 'wave') { aR = -2.6 + Math.sin(this.t * 7) * 0.15; zR = 0.35; eR = -0.3; }
+    else if (this.pose === 'happy') { aR = -1.2; eR = -1.2; R.head.rotation.x = Math.sin(this.t * 9) * 0.12; }
+    else if (this.pose === 'angry') { aL = -0.6; aR = -0.6; eL = -1.9; eR = -1.9; zL = 0.5; zR = -0.5; R.head.rotation.y = Math.sin(this.t * 9) * 0.25; }
+    else if (this.pose === 'eat') { aR = -1.0 - (Math.sin(this.t * 1.5) > 0.6 ? 0.5 : 0); eR = -1.6; }
+    else if (this.pose === 'carry') { aR = -0.7; eR = -1.0; }
+    else if (this.pose === 'phone') { aR = -0.6; eR = -2.0; zR = 0.1; R.head.rotation.x = 0.25; }
+    if (this.pose !== 'angry') R.head.rotation.y = lerp(R.head.rotation.y, walk > 0.1 ? 0 : Math.sin(this.t * 0.5) * 0.3, 0.05);
+    if (this.pose !== 'happy' && this.pose !== 'phone') R.head.rotation.x = lerp(R.head.rotation.x, 0, 0.1);
+    R.armL.sh.rotation.set(aL, 0, zL); R.armR.sh.rotation.set(aR, 0, zR);
+    R.armL.el.rotation.x = eL; R.armR.el.rotation.x = eR;
+    R.mouth.rotation.z = this.pose === 'angry' ? 0 : Math.PI;
+  }
+}
+
+// =====================================================================================================
+// 8. Dữ liệu game, lưu máy
+// =====================================================================================================
+const SAVE = 'kebab3d_v1';
+const ING = {
+  banhmi: { n: 'Bánh mì', i: '🥖', pack: 20, cost: 60000 }, wrap: { n: 'Bánh cuốn lavash', i: '🫓', pack: 20, cost: 70000 }, box: { n: 'Hộp giấy', i: '📦', pack: 20, cost: 40000 },
+  salad: { n: 'Xà lách', i: '🥬', pack: 40, cost: 30000 }, tomato: { n: 'Cà chua', i: '🍅', pack: 40, cost: 35000 }, onion: { n: 'Hành tây', i: '🧅', pack: 40, cost: 25000 },
+  cucumber: { n: 'Dưa leo', i: '🥒', pack: 40, cost: 25000 }, cabbage: { n: 'Bắp cải tím', i: '🟣', pack: 40, cost: 30000 }, cheese: { n: 'Phô mai', i: '🧀', pack: 30, cost: 70000 },
+  garlic: { n: 'Sốt tỏi', i: '⚪', pack: 60, cost: 45000 }, chili: { n: 'Tương ớt', i: '🔴', pack: 60, cost: 35000 }, bbq: { n: 'Sốt BBQ', i: '🟤', pack: 60, cost: 45000 },
+  ayran: { n: 'Sữa chua Ayran', i: '🥛', pack: 12, cost: 96000 }, cola: { n: 'Nước ngọt', i: '🥤', pack: 12, cost: 84000 }, tra: { n: 'Trà chanh', i: '🍋', pack: 12, cost: 60000 },
+  cone_beef: { n: 'Cây thịt bò ~11 kg', i: '🐄', pack: 1, cost: 650000 }, cone_chicken: { n: 'Cây thịt gà ~10 kg', i: '🐔', pack: 1, cost: 480000 },
+};
+const DRINKS = ['ayran', 'cola', 'tra'], BASES = ['banhmi', 'wrap', 'box'];
+const PRICE = { banhmi: 35000, wrap: 45000, box: 55000, big: 10000, ayran: 15000, cola: 15000, tra: 12000 };
+const UPG = {
+  spit2: { n: 'Lò thứ hai: kebab gà', i: '🐔', p: 1800000, d: 'Thêm cây thịt gà, khách gọi được món gà (giá như bò).' },
+  slicer: { n: 'Dao lạng điện', i: '⚡', p: 900000, d: 'Lạng nhanh gấp đôi, lát mỏng đều.' },
+  lamp: { n: 'Đèn giữ nóng', i: '💡', p: 500000, d: 'Thịt trong khay nguội chậm hơn 5 lần.' },
+  press: { n: 'Máy ép bánh lớn', i: '♨️', p: 450000, d: 'Nướng bánh nhanh gấp đôi.' },
+  neon: { n: 'Biển neon sáng', i: '🌟', p: 700000, d: 'Thêm 25% khách, buổi tối thêm nữa.' },
+  cashier: { n: 'Thuê thu ngân', i: '🧑‍💼', p: 1500000, d: 'Tự nhận đơn khi khách tới quầy.' },
+};
+const DEF = () => ({ v: 1, money: 500000, rating: 3, day: 1, stock: { banhmi: 30, wrap: 30, box: 20, salad: 60, tomato: 60, onion: 60, cucumber: 60, cabbage: 60, cheese: 40, garlic: 80, chili: 80, bbq: 80, ayran: 12, cola: 12, tra: 12, cone_beef: 1, cone_chicken: 0 }, left: { beef: 1, chicken: 0 }, up: {}, served: 0, best: 0, sound: true });
+function loadSave() { try { const s = JSON.parse(lsGet(SAVE)); if (s && s.v === 1) { const d = DEF(); return { ...d, ...s, stock: { ...d.stock, ...s.stock }, left: { ...d.left, ...s.left }, up: s.up || {} }; } } catch (e) { /* bỏ qua */ } return DEF(); }
+function writeSave() { lsSet(SAVE, JSON.stringify(S)); }
+const S = loadSave();
+spits[0].load(S.left.beef, 0.9); ensureSpit2();
+
+const G = {
+  mode: 'title', station: 'counter', spitIdx: 0, pan: 0.2, time: 10, running: false, spawnT: 4, day: null,
+  customers: [], board: null, press: { item: null, t: 0 }, tray: [], pools: { beef: { g: 0, q: 0, t: 0, cook: 0, cols: [] }, chicken: { g: 0, q: 0, t: 0, cook: 0, cols: [] } },
+  slicing: false, knifeY: 1.45, sliceAuto: false,
+};
+const DAY_SEC = 480, OPEN = 10, CLOSE = 22;
+function newDayStats() { return { served: 0, angry: 0, revenue: 0, tips: 0, cost: 0, perfect: 0, rate0: S.rating, waste: 0 }; }
+G.day = newDayStats();
+const useStock = (k, n = 1) => { if (!(S.stock[k] >= n)) return false; S.stock[k] -= n; G.day.cost += ING[k].cost / ING[k].pack * n; return true; };
+
+// =====================================================================================================
+// 9. Khay thịt (pool), bánh trên thớt, máy ép, khay giao
+// =====================================================================================================
+const SCOOP = 45;
+const tmpC = [0, 0, 0];
+function poolAdd(kind, r) {
+  if (r.g <= 0) return;
+  const P = G.pools[kind]; P.g += r.g; P.q += r.q; P.t += r.g; P.cook += r.cook;
+  const avgC = r.cook / r.g; cookColor(avgC, tmpC);
+  const want = Math.min(160, Math.ceil(P.g / 7)); while (P.cols.length < want) P.cols.push([tmpC[0] * 0.95, tmpC[1] * 0.92, tmpC[2] * 0.9]);
+  paintPile(kind);
+}
+function poolTake(kind, amt) {
+  const P = G.pools[kind]; amt = Math.min(amt, P.g); if (amt <= 0) return null;
+  const f = amt / P.g, out = { g: amt, q: P.q * f, t: P.t * f, cook: P.cook * f };
+  P.g -= amt; P.q -= out.q; P.t -= out.t; P.cook -= out.cook;
+  if (P.g < 0.5) { P.g = 0; P.q = 0; P.t = 0; P.cook = 0; }
+  const want = Math.min(160, Math.ceil(P.g / 7)); P.cols.length = Math.min(P.cols.length, want);
+  paintPile(kind); return out;
+}
+const pc = new THREE.Color();
+function paintPile(kind) {
+  const P = G.pools[kind], pan = pans[kind === 'beef' ? 0 : 1];
+  [pan.pile, pan.trayPile].forEach((im) => { const n = Math.min(P.cols.length, im.instanceMatrix.count); im.count = n; for (let i = 0; i < n; i++) im.setColorAt(i, pc.setRGB(...P.cols[i])); if (im.instanceColor) im.instanceColor.needsUpdate = true; });
+}
+spits.forEach((s, i) => { const p = pans[i].trayPile; p.position.set(0, 1.08, 0.14); s.group.add(p); });
+function ensureTrayPiles() { spits.forEach((s, i) => { const p = pans[i].trayPile; if (p.parent !== s.group) { p.position.set(0, 1.08, 0.14); s.group.add(p); } }); }
+
+function newItem(base) { return { base, meat: { beef: 0, chicken: 0 }, mq: 0, mt: 0, mcook: 0, top: new Set(), sauce: {}, toast: 0, wrapped: false }; }
+function itemMeat(it) { return it.meat.beef + it.meat.chicken; }
+function toastQ(t) { return t < 0.5 ? 0 : t < 3 ? 0.5 : t <= 8 ? 1 : t <= 12 ? 0.7 : 0.2; }
+function buildItemVis(it, parent) {
+  [...parent.children].forEach((c) => parent.remove(c));
+  if (!it) return;
+  const tq = clamp(it.toast / 10, 0, 1.4);
+  if (it.wrapped) {
+    if (it.base === 'box') { const g = breadMesh('box'); parent.add(g); add(g, new THREE.BoxGeometry(0.225, 0.004, 0.165), new THREE.MeshStandardMaterial({ map: T.kraft, roughness: 0.85 }), 0, 0.062, 0); }
+    else if (it.base === 'wrap') { const g = add(parent, new THREE.CylinderGeometry(0.042, 0.042, 0.2, 20), new THREE.MeshStandardMaterial({ map: T.paper, roughness: 0.8 }), 0, 0.042, 0); g.rotation.z = Math.PI / 2; add(parent, new THREE.CylinderGeometry(0.04, 0.04, 0.03, 20), new THREE.MeshStandardMaterial({ map: T.lavash, roughness: 0.8 }), 0.11, 0.042, 0).rotation.z = Math.PI / 2; }
+    else { const g = add(parent, rbox(0.26, 0.07, 0.1, 0.02), new THREE.MeshStandardMaterial({ map: T.paper, roughness: 0.85 }), 0, 0.035, 0); g.rotation.y = 0; }
+    return;
+  }
+  parent.add(breadMesh(it.base, tq));
+  const y0 = it.base === 'banhmi' ? 0.07 : it.base === 'wrap' ? 0.01 : 0.008, w = it.base === 'banhmi' ? 0.2 : it.base === 'wrap' ? 0.16 : 0.18, d = it.base === 'banhmi' ? 0.035 : it.base === 'wrap' ? 0.1 : 0.12;
+  const n = Math.min(60, Math.round(itemMeat(it) / 4));
+  if (n) { const im = makePile(60, w, d); im.count = n; const cc = cookColor(it.mcook / Math.max(1, itemMeat(it)), [0, 0, 0]); for (let i = 0; i < n; i++) im.setColorAt(i, pc.setRGB(cc[0] * (0.95 + Math.random() * 0.15), cc[1], cc[2])); im.position.y = y0; parent.add(im); }
+  let yy = y0 + 0.02;
+  [...it.top].forEach((k, j) => { const im = new THREE.InstancedMesh(geo('top' + k, topGeo[k]), mat(TOPC[k]), 14); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); for (let i = 0; i < 14; i++) { q.setFromEuler(new THREE.Euler(0, Math.random() * TAU, 0)); m4.compose(new THREE.Vector3((Math.random() - 0.5) * w, yy + Math.random() * 0.01, (Math.random() - 0.5) * d), q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); } parent.add(im); yy += 0.004; });
+  Object.keys(it.sauce).forEach((k, j) => { for (let n2 = 0; n2 < it.sauce[k]; n2++) { const pts = []; for (let i = 0; i <= 12; i++) pts.push(new THREE.Vector3(-w / 2 + i / 12 * w, yy + 0.006, Math.sin(i * 1.3 + j * 2 + n2) * d * 0.35)); add(parent, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0045, 6), new THREE.MeshPhysicalMaterial({ color: SAUCEC[k], roughness: 0.2, clearcoat: 1 }), 0, 0, 0, false); } });
+}
+function redrawBoard() { buildItemVis(G.board, boardItemG); updatePrepInfo(); }
+const pressItemG = new THREE.Group(); pressItemG.position.set(0, 0.075, 0); press.add(pressItemG);
+function redrawPress() { buildItemVis(G.press.item, pressItemG); }
+function redrawTray() {
+  [...trayG.children].forEach((c) => trayG.remove(c));
+  G.tray.forEach((t, i) => {
+    const g = new THREE.Group(); g.position.set(-0.4 + i * 0.27, 0, 0); trayG.add(g);
+    if (t.type === 'food') buildItemVis(t.item, g);
+    else add(g, new THREE.CylinderGeometry(0.03, 0.03, 0.12, 16), mat(t.k === 'ayran' ? '#f4f4f0' : t.k === 'cola' ? '#c0392b' : '#e2b33a', { metalness: 0.6, roughness: 0.3 }), 0, 0.06, 0);
+  });
+  $('#trayBar').innerHTML = G.tray.length ? G.tray.map((t) => `<span class="ti">${t.type === 'food' ? ING[t.item.base].i + ' ' + ({ banhmi: 'Bánh mì', wrap: 'Cuốn', box: 'Hộp' })[t.item.base] : ING[t.k].i}</span>`).join('') : '';
+}
+
+// =====================================================================================================
+// 10. Đơn hàng, khách, chấm điểm
+// =====================================================================================================
+const WIN = [-1.35, 0, 1.35];
+const SAY = {
+  hi: ['Chào anh/chị!', 'Cho mình gọi món nha!', 'Thơm quá trời!', 'Hello! Kebab please!', 'Còn bánh không bạn?'],
+  wait: ['Lâu quá vậy…', 'Sắp xong chưa bạn?', 'Mình đang vội…'],
+  good: ['Ngon quá!', 'Thịt giòn thơm!', 'Đúng ý luôn!', 'Lần sau ghé tiếp!', 'Delicious!'],
+  meh: ['Cũng được…', 'Hơi thiếu chút.', 'Không giống mình gọi lắm.'],
+  bad: ['Thịt còn sống!', 'Cháy khét rồi!', 'Sai món rồi!'],
+  angry: ['Thôi, đi chỗ khác!', 'Chờ hoài không thấy!'],
+};
+let UID = 1;
+function makeOrder() {
+  const day = S.day, r = Math.random;
+  const base = r() < 0.45 ? 'banhmi' : r() < 0.65 ? 'wrap' : 'box';
+  const kind = spits.length > 1 && r() < 0.45 ? 'chicken' : 'beef';
+  const size = r() < 0.28 ? 3 : 2;
+  const nTop = clamp(2 + Math.floor(r() * Math.min(3, 1 + day * 0.6)), 2, 4);
+  const top = [...TOPS].sort(() => r() - 0.5).slice(0, nTop);
+  const sauce = [...SAUCES].sort(() => r() - 0.5).slice(0, r() < 0.35 ? 2 : 1);
+  const toast = base !== 'box' && r() < 0.4;
+  const drink = r() < 0.4 ? pick(DRINKS) : null;
+  return { base, kind, size, top, sauce, toast, drink };
+}
+function orderPrice(o) { return PRICE[o.base] + (o.size === 3 ? PRICE.big : 0) + (o.drink ? PRICE[o.drink] : 0); }
+function scoreOrder(it, o, drink) {
+  const notes = []; let s = 1;
+  if (!it) return { s: 0, notes: ['Không có món'] };
+  if (it.base !== o.base) { s -= 0.45; notes.push('sai loại bánh'); }
+  const g = itemMeat(it), want = o.size * SCOOP;
+  if (it.meat[o.kind] < g * 0.6) { s -= 0.25; notes.push('sai loại thịt'); }
+  const scoopsOff = Math.abs(g - want) / SCOOP; if (scoopsOff > 0.4) { s -= Math.min(0.35, scoopsOff * 0.15); notes.push(g < want ? 'ít thịt' : 'thừa thịt'); }
+  const mq = g ? it.mq / g : 0, mt = g ? it.mt / g : 0, mc = g ? it.mcook / g : 0;
+  s -= (1 - mq) * 0.35; s -= (1 - mt) * 0.15;
+  let raw = false, burnt = false;
+  if (g && mc < 0.35) { raw = true; notes.push('thịt sống'); } else if (g && mc > 1.6) { burnt = true; notes.push('thịt cháy'); }
+  o.top.forEach((k) => { if (!it.top.has(k)) { s -= 0.08; notes.push('thiếu ' + ING[k].n.toLowerCase()); } });
+  it.top.forEach((k) => { if (!o.top.includes(k)) s -= 0.04; });
+  o.sauce.forEach((k) => { if (!it.sauce[k]) { s -= 0.08; notes.push('thiếu ' + ING[k].n.toLowerCase()); } });
+  Object.keys(it.sauce).forEach((k) => { if (!o.sauce.includes(k)) s -= 0.03; });
+  if (o.toast) { const tq = toastQ(it.toast); if (tq < 0.5) { s -= 0.12; notes.push('bánh chưa nướng'); } else s -= (1 - tq) * 0.2; }
+  else if (it.toast > 12) s -= 0.1;
+  if (o.drink) { if (!drink) { s -= 0.1; notes.push('thiếu nước'); } else if (drink !== o.drink) { s -= 0.05; notes.push('sai nước'); } }
+  s = clamp(s, 0, 1); if (raw) s = Math.min(s, 0.2); if (burnt) s = Math.min(s, 0.45);
+  return { s, notes, raw, burnt };
+}
+function spawnInterval() {
+  const h = G.time;
+  let iv = 15 / (0.5 + S.rating / 4.5);
+  if ((h >= 11.5 && h < 13.5) || (h >= 18 && h < 20)) iv *= 0.55; else if (h >= 14 && h < 17) iv *= 1.3;
+  if (S.up.neon) iv /= h >= 18 ? 1.45 : 1.25;
+  if (S.day === 1) iv *= 1.15;
+  return iv;
+}
+function spawnCustomer() {
+  const free = WIN.findIndex((x, i) => !G.customers.some((c) => c.win === i && c.state !== 'leave' && c.state !== 'angry'));
+  if (free < 0) return null;
+  const tp = pick(TYPES), R = makePerson(Math.random), an = new Anim(R), side = Math.random() < 0.5 ? -1 : 1;
+  R.root.position.set(side * 9, 0, SHOP.front + 1.9); scene.add(R.root);
+  const c = { id: UID++, R, an, tp, win: free, state: 'walk', path: [new THREE.Vector3(WIN[free], 0, SHOP.front + 1.9), new THREE.Vector3(WIN[free], 0, SHOP.front + 0.42)], pat: 1, patMax: 1, order: makeOrder(), say: pick(SAY.hi), sayT: 2.5, speed: tp.sp, t: 0 };
+  R.root.traverse((m) => { m.userData.act = 'cust:' + c.id; });
+  G.customers.push(c);
+  return c;
+}
+function walkTo(c, dt) {
+  const tg = c.path[0]; if (!tg) return true;
+  const p = c.R.root.position, dx = tg.x - p.x, dz = tg.z - p.z, d = Math.hypot(dx, dz), st = c.speed * dt;
+  if (d <= st) { p.x = tg.x; p.z = tg.z; c.path.shift(); } else { p.x += dx / d * st; p.z += dz / d * st; c.R.root.rotation.y = Math.atan2(dx, dz); }
+  return !c.path.length;
+}
+function takeOrder(c) {
+  if (c.state !== 'order') return;
+  c.state = 'wait'; const o = c.order; c.patMax = c.pat = (95 + o.top.length * 6 + (o.toast ? 10 : 0) + (o.drink ? 6 : 0)) * c.tp.pat;
+  c.an.pose = Math.random() < 0.4 ? 'phone' : 'idle'; c.say = orderText(o); c.sayT = 3.5; SFX.bell();
+}
+function orderText(o) { return `${({ banhmi: 'Bánh mì', wrap: 'Cuốn', box: 'Hộp' })[o.base]} ${o.kind === 'chicken' ? 'gà' : 'bò'}${o.size === 3 ? ' nhiều thịt' : ''}${o.toast ? ', nướng giòn' : ''}${o.drink ? ' + ' + ING[o.drink].n.toLowerCase() : ''}`; }
+function deliver(c) {
+  if (c.state !== 'wait') return;
+  const foods = G.tray.filter((t) => t.type === 'food');
+  if (!foods.length) { toast('Khay giao chưa có món – vào 🥙 Làm bánh'); return; }
+  // chọn món hợp đơn nhất
+  let best = null, bs = -1;
+  foods.forEach((f) => { const sc = scoreOrder(f.item, c.order, c.order.drink).s + (f.item.base === c.order.base ? 1 : 0); if (sc > bs) { bs = sc; best = f; } });
+  const dr = c.order.drink ? G.tray.find((t) => t.type === 'drink' && t.k === c.order.drink) || G.tray.find((t) => t.type === 'drink') : null;
+  G.tray.splice(G.tray.indexOf(best), 1); if (dr) G.tray.splice(G.tray.indexOf(dr), 1);
+  redrawTray();
+  const r = scoreOrder(best.item, c.order, dr ? dr.k : null);
+  const price = orderPrice(c.order) - (c.order.drink && !dr ? PRICE[c.order.drink] : 0);
+  const w = clamp(c.pat / c.patMax, 0, 1);
+  const tip = r.s >= 0.9 ? Math.round((3000 + w * 12000) * c.tp.tip / 1000) * 1000 : r.s >= 0.75 ? Math.round(w * 5000 * c.tp.tip / 1000) * 1000 : 0;
+  const pay = r.s >= 0.5 ? price : Math.round(price * 0.5 / 1000) * 1000;
+  S.money += pay + tip; G.day.revenue += pay; G.day.tips += tip; G.day.served++; S.served++;
+  if (r.s >= 0.95) G.day.perfect++;
+  const dR = r.s >= 0.9 ? 0.06 + w * 0.05 : r.s >= 0.7 ? 0.02 : r.s >= 0.5 ? -0.04 : -0.15;
+  S.rating = clamp(S.rating + dR, 0, 5);
+  c.state = 'pay'; c.t = 1.6; c.an.pose = r.s >= 0.7 ? 'happy' : 'angry';
+  c.say = r.s >= 0.75 ? pick(SAY.good) : r.raw || r.burnt ? (r.raw ? SAY.bad[0] : SAY.bad[1]) : r.s < 0.5 ? SAY.bad[2] : pick(SAY.meh); c.sayT = 2.5;
+  const g = new THREE.Group(); buildItemVis(best.item, g); g.scale.setScalar(0.9); g.rotation.set(0, Math.PI / 2, Math.PI / 2); c.R.armR.hold.add(g);
+  SFX.cash(); if (r.s >= 0.75) SFX.happy(); else SFX.angry();
+  flyText(c.R.head, '+' + fmt(pay + tip) + (tip ? ' (boa ' + fmt(tip) + ')' : ''));
+  toast((r.s >= 0.95 ? '⭐ Hoàn hảo! ' : r.s >= 0.75 ? '👍 Khách hài lòng. ' : r.s >= 0.5 ? '😕 Tạm được: ' : '❌ Khách không hài lòng: ') + (r.notes.length ? r.notes.slice(0, 3).join(', ') : ''));
+}
+function custTap(id) {
+  const c = G.customers.find((x) => x.id === id); if (!c) return;
+  if (c.state === 'order') takeOrder(c); else if (c.state === 'wait') deliver(c);
+}
+function updateCustomers(dt) {
+  for (const c of G.customers.slice()) {
+    if (c.sayT > 0) c.sayT -= dt;
+    let sp = 0;
+    if (c.state === 'walk') { sp = c.speed; if (walkTo(c, dt)) { c.state = 'order'; c.patMax = c.pat = 32 * c.tp.pat; c.R.root.rotation.y = Math.PI; c.an.pose = 'wave'; c.t = 0; } }
+    else if (c.state === 'order') {
+      c.pat -= dt; c.t += dt; c.an.pose = (c.t % 6) < 2 ? 'wave' : 'idle';
+      if (S.up.cashier && c.t > 1.5) { takeOrder(c); toast('🧑‍💼 Thu ngân đã nhận đơn'); }
+      if (c.pat <= 0) leaveAngry(c);
+    } else if (c.state === 'wait') {
+      c.pat -= dt; if (c.pat < c.patMax * 0.3 && c.sayT <= -6) { c.say = pick(SAY.wait); c.sayT = 2.5; }
+      if (c.pat <= 0) leaveAngry(c);
+    } else if (c.state === 'pay') { c.t -= dt; if (c.t <= 0) { c.state = 'leave'; c.an.pose = c.R.armR.hold.children.length ? 'eat' : 'idle'; const ex = (Math.random() < 0.5 ? -1 : 1) * 10; c.path = [new THREE.Vector3(c.R.root.position.x, 0, SHOP.front + 1.9), new THREE.Vector3(ex, 0, SHOP.front + 1.9)]; } }
+    else if (c.state === 'angry') { c.t -= dt; if (c.t <= 0) { c.state = 'leave'; c.an.pose = 'idle'; const ex = (Math.random() < 0.5 ? -1 : 1) * 10; c.path = [new THREE.Vector3(c.R.root.position.x, 0, SHOP.front + 1.9), new THREE.Vector3(ex, 0, SHOP.front + 1.9)]; } }
+    else if (c.state === 'leave') { sp = c.speed; if (walkTo(c, dt)) { scene.remove(c.R.root); G.customers.splice(G.customers.indexOf(c), 1); continue; } }
+    c.an.update(dt, sp);
+  }
+}
+function leaveAngry(c) { c.state = 'angry'; c.t = 1.6; c.an.pose = 'angry'; c.say = pick(SAY.angry); c.sayT = 2.2; G.day.angry++; S.rating = clamp(S.rating - 0.2, 0, 5); SFX.angry(); toast('😤 Khách bỏ đi vì chờ lâu! Uy tín −0,2'); }
+
+// =====================================================================================================
+// 11. Hành động của người chơi
+// =====================================================================================================
+function act(a) {
+  if (G.mode !== 'play') return;
+  const [k, v] = a.split(':');
+  if (k === 'cust') return custTap(+v);
+  if (k === 'base') {
+    if (G.board) return toast('Thớt đang có bánh – gói hoặc bỏ trước');
+    if (!useStock(v)) return toast('Hết ' + ING[v].n.toLowerCase() + '! Nhập thêm cuối ca.');
+    G.board = newItem(v); SFX.paper(); redrawBoard(); return;
+  }
+  if (k === 'press') return pressAct();
+  if (k === 'cooler') return openDrinks();
+  if (!G.board) return toast('Chạm 🥖 / 🫓 / 📦 để lấy bánh trước');
+  if (G.board.wrapped) return toast('Bánh đã gói');
+  if (k === 'meat') {
+    const r = poolTake(v, SCOOP); if (!r) return toast('Khay ' + (v === 'beef' ? 'thịt bò' : 'thịt gà') + ' hết – ra 🔥 Lò lạng thêm');
+    G.board.meat[v] += r.g; G.board.mq += r.q; G.board.mt += r.t; G.board.mcook += r.cook; SFX.scoop(); redrawBoard(); return;
+  }
+  if (k === 'top') {
+    if (G.board.top.has(v)) return toast(ING[v].n + ' đã có');
+    if (!useStock(v)) return toast('Hết ' + ING[v].n.toLowerCase());
+    G.board.top.add(v); SFX.scoop(); redrawBoard(); return;
+  }
+  if (k === 'sauce') {
+    if ((G.board.sauce[v] || 0) >= 2) return toast('Đủ sốt rồi');
+    if (!useStock(v)) return toast('Hết ' + ING[v].n.toLowerCase());
+    G.board.sauce[v] = (G.board.sauce[v] || 0) + 1; SFX.squeeze(); bottles[v].userData.sq = 0.25; redrawBoard();
+  }
+}
+function pressAct() {
+  if (G.press.item) {
+    if (G.board) return toast('Dọn thớt trước khi lấy bánh ra');
+    G.board = G.press.item; G.board.toast += G.press.t; G.press.item = null; G.press.t = 0; redrawPress(); redrawBoard(); SFX.paper(); return;
+  }
+  if (!G.board) return toast('Chưa có bánh để nướng');
+  if (G.board.base === 'box') return toast('Hộp không nướng được');
+  if (G.board.wrapped) return toast('Bánh đã gói');
+  G.press.item = G.board; G.press.t = 0; G.board = null; redrawPress(); redrawBoard(); SFX.hiss();
+}
+function wrapItem() {
+  if (!G.board) return toast('Thớt trống');
+  if (!itemMeat(G.board)) return toast('Chưa có thịt');
+  if (G.tray.filter((t) => t.type === 'food').length >= 3) return toast('Khay giao đầy (3 món) – giao bớt cho khách');
+  G.board.wrapped = true; G.tray.push({ type: 'food', item: G.board }); G.board = null; SFX.paper(); redrawBoard(); redrawTray(); toast('🌯 Đã gói, đặt lên khay giao');
+}
+function trashItem() { if (!G.board) return; G.board = null; G.day.waste++; redrawBoard(); SFX.paper(); }
+function openDrinks() { $('#drinkRow').innerHTML = DRINKS.map((k) => `<button class="btn" data-dk="${k}" ${S.stock[k] > 0 ? '' : 'disabled'}>${ING[k].i} ${ING[k].n}<br><small>${S.stock[k]}</small></button>`).join(''); $('#drinkPop').hidden = false; }
+$('#drinkRow').addEventListener('click', (e) => { const b = e.target.closest('[data-dk]'); if (!b) return; const k = b.dataset.dk; if (G.tray.length >= 5) return toast('Khay đầy'); if (!useStock(k)) return; G.tray.push({ type: 'drink', k }); redrawTray(); SFX.click(); $('#drinkPop').hidden = true; });
+$('#drinkX').addEventListener('click', () => { $('#drinkPop').hidden = true; });
+function updatePrepInfo() {
+  const it = G.board, el = $('#boardInfo');
+  if (!it) { el.innerHTML = 'Chạm 🥖 bánh mì, 🫓 bánh cuốn hoặc 📦 hộp để bắt đầu.' + (G.press.item ? '<br>♨️ Đang nướng trong máy ép.' : ''); return; }
+  const g = itemMeat(it), mc = g ? it.mcook / g : 0;
+  el.innerHTML = `<b>${ING[it.base].i} ${({ banhmi: 'Bánh mì', wrap: 'Bánh cuốn', box: 'Hộp kebab' })[it.base]}</b>${it.toast ? ` · nướng ${it.toast.toFixed(1)}s` : ''}<br>Thịt: <i>${Math.round(g)} g</i>${g ? ` (${cookName(mc)})` : ''} · Rau: ${[...it.top].map((k) => ING[k].i).join('') || '—'} · Sốt: ${Object.keys(it.sauce).map((k) => ING[k].i + (it.sauce[k] > 1 ? '×2' : '')).join('') || '—'}`;
+}
+
+// =====================================================================================================
+// 12. Máy quay theo khu, điều khiển chạm/chuột/phím
+// =====================================================================================================
+const camCur = { p: new THREE.Vector3(0, 1.7, -1.6), l: new THREE.Vector3(0, 1.2, 1.5), fov: 55 };
+function stationCam(st) {
+  const P = portrait();
+  if (st === 'title') { const t = performance.now() / 1000; return { p: new THREE.Vector3(Math.sin(t * 0.1) * 1.2 + 1.4, 1.9, 4.6), l: new THREE.Vector3(-0.4 + Math.sin(t * 0.1) * 0.3, 1.15, -1.2), fov: P ? 62 : 42 }; }
+  if (st === 'counter') return { p: new THREE.Vector3(0, 1.64, -1.5), l: new THREE.Vector3(0, 1.3, 1.4), fov: P ? 78 : 56 };
+  if (st === 'spit') { const s = spits[G.spitIdx]; return { p: new THREE.Vector3(s.x + 0.14, 1.52, s.z + (P ? 1.15 : 0.86)), l: new THREE.Vector3(s.x, 1.3, s.z), fov: P ? 64 : 50 }; }
+  const l = new THREE.Vector3(G.pan, CT + 0.02, -0.14), dir = new THREE.Vector3(0, 1.3, -0.6).normalize();
+  return { p: l.clone().addScaledVector(dir, P ? 1.75 : 1.95), l, fov: P ? 62 : 56 };
+}
+function camUpdate(dt) {
+  const tg = stationCam(G.mode === 'title' ? 'title' : G.station), k = 1 - Math.exp(-dt * 7);
+  camCur.p.lerp(tg.p, k); camCur.l.lerp(tg.l, k); camCur.fov = lerp(camCur.fov, tg.fov, k);
+  camera.position.copy(camCur.p); camera.lookAt(camCur.l);
+  if (Math.abs(camera.fov - camCur.fov) > 0.01) { camera.fov = camCur.fov; camera.updateProjectionMatrix(); }
+}
+function setStation(st) {
+  if (G.station === st && st !== 'spit') return;
+  G.station = st; G.slicing = false;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.st === st));
+  $('#pCounter').hidden = st !== 'counter'; $('#pSpit').hidden = st !== 'spit'; $('#pPrep').hidden = st !== 'prep';
+  knife.visible = st === 'spit';
+  if (st === 'prep') { const P = portrait(); G.pan = P ? 1.3 : 0.2; }
+  SFX.click(); paintSpitUI();
+}
+$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-st]'); if (b) setStation(b.dataset.st); });
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function rayFrom(e) { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); return ray; }
+function hitAct(e) {
+  rayFrom(e);
+  const roots = W.click.concat(G.customers.map((c) => c.R.root));
+  const h = ray.intersectObjects(roots, true)[0];
+  return h ? h.object.userData.act : null;
+}
+function knifeFromPointer(e) {
+  const s = spits[G.spitIdx]; rayFrom(e);
+  const n = new THREE.Vector3(camera.position.x - s.x, 0, camera.position.z - s.z).normalize();
+  const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, new THREE.Vector3(s.x, 0, s.z)), p = new THREE.Vector3();
+  if (ray.ray.intersectPlane(pl, p)) G.knifeY = clamp(p.y, s.y0 + 0.01, s.y0 + s.h - 0.01);
+}
+let ptr = null;
+canvas.addEventListener('pointerdown', (e) => {
+  SFX.init(); if (G.mode !== 'play') return;
+  ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, moved: false, slicing: false };
+  try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* bỏ qua */ }
+  if (G.station === 'spit') {
+    const s = spits[G.spitIdx]; rayFrom(e); const h = ray.intersectObject(s.meat)[0];
+    if (h) { ptr.slicing = true; G.slicing = true; G.sliceAuto = false; knifeFromPointer(e); }
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!ptr || e.pointerId !== ptr.id) { hover(e); return; }
+  if (Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) > 8) ptr.moved = true;
+  if (ptr.slicing) { knifeFromPointer(e); return; }
+  if (G.station === 'prep') { G.pan = clamp(G.pan + (e.clientX - ptr.px) * 0.004, -2.0, 1.9); ptr.px = e.clientX; }
+});
+const ptrEnd = (e) => {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  if (ptr.slicing) G.slicing = false;
+  else if (!ptr.moved && e.type === 'pointerup') { const a = hitAct(e); if (a) act(a); }
+  ptr = null;
+};
+canvas.addEventListener('pointerup', ptrEnd); canvas.addEventListener('pointercancel', ptrEnd);
+canvas.addEventListener('wheel', (e) => { if (G.station === 'prep') G.pan = clamp(G.pan - Math.sign(e.deltaY + e.deltaX) * 0.25, -2.0, 1.9); }, { passive: true });
+let hoverT = 0;
+function hover(e) {
+  if (IS_TOUCH || G.mode !== 'play') return; const now = performance.now(); if (now - hoverT < 90) return; hoverT = now;
+  const a = hitAct(e) || (G.station === 'spit' && (rayFrom(e), ray.intersectObject(spits[G.spitIdx].meat)[0]) ? 'slice' : null);
+  canvas.style.cursor = a ? (a === 'slice' ? 'crosshair' : 'pointer') : 'default';
+}
+// nút giữ để cắt (điện thoại) + phím Space
+const sliceBtn = $('#bSlice');
+sliceBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); SFX.init(); try { sliceBtn.setPointerCapture(e.pointerId); } catch (er) { /* */ } G.slicing = true; G.sliceAuto = true; });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => sliceBtn.addEventListener(t, () => { G.slicing = false; }));
+const keys = {};
+addEventListener('keydown', (e) => {
+  if (G.mode === 'play') {
+    if (e.code === 'Escape') return openPause();
+    if (e.code === 'Digit1') setStation('counter'); if (e.code === 'Digit2') setStation('spit'); if (e.code === 'Digit3') setStation('prep');
+    if (G.station === 'spit') {
+      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { G.slicing = true; G.sliceAuto = true; } }
+      if (e.code === 'KeyR') toggleSpin(); if (e.key === '+' || e.key === '=') heat(1); if (e.key === '-') heat(-1);
+      if (e.code === 'Tab' && spits.length > 1) { e.preventDefault(); selectSpit((G.spitIdx + 1) % spits.length); }
+    }
+    if (G.station === 'prep') {
+      if (e.code === 'Enter') wrapItem(); if (e.code === 'Delete' || e.code === 'Backspace') trashItem();
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') G.pan = clamp(G.pan + 0.3, -2.0, 1.9); if (e.code === 'ArrowRight' || e.code === 'KeyD') G.pan = clamp(G.pan - 0.3, -2.0, 1.9);
+    }
+  } else if (G.mode === 'pause' && e.code === 'Escape') resume();
+});
+addEventListener('keyup', (e) => { if (e.code === 'Space') G.slicing = false; });
+addEventListener('blur', () => { G.slicing = false; ptr = null; });
+document.addEventListener('visibilitychange', () => { G.slicing = false; ptr = null; });
+
+// bảng điều khiển lò
+function toggleSpin() { const s = spits[G.spitIdx]; s.spin = !s.spin; paintSpitUI(); SFX.click(); }
+function heat(d) { const s = spits[G.spitIdx]; s.heat = clamp(s.heat + d, 0, 3); paintSpitUI(); SFX.click(); }
+function selectSpit(i) { G.spitIdx = i; paintSpitUI(); }
+$('#bSpin').addEventListener('click', toggleSpin); $('#hUp').addEventListener('click', () => heat(1)); $('#hDown').addEventListener('click', () => heat(-1));
+$('#spitSel').addEventListener('click', (e) => { const b = e.target.closest('[data-sp]'); if (b) selectSpit(+b.dataset.sp); });
+$('#bDump').addEventListener('click', () => { const k = spits[G.spitIdx].kind, P = G.pools[k]; if (!P.g) return; G.day.waste += P.g; poolTake(k, P.g); toast('Đã đổ bỏ thịt trong khay'); });
+$('#bReload').addEventListener('click', () => reloadSpit(G.spitIdx));
+function reloadSpit(i) {
+  const s = spits[i], key = 'cone_' + s.kind;
+  if (s.frac() > 0.15) return toast('Cây thịt còn ' + Math.round(s.frac() * 100) + '% – dùng hết rồi hãy thay');
+  if (!(S.stock[key] > 0)) return toast('Hết cây thịt dự trữ – mua ở chợ cuối ca');
+  S.stock[key]--; s.load(1, 0.15); toast('🔄 Đã lắp cây thịt mới – nướng chín mặt ngoài rồi hãy lạng');
+}
+function paintSpitUI() {
+  const s = spits[G.spitIdx];
+  $('#spitTitle').textContent = s.kind === 'beef' ? 'Lò kebab bò' : 'Lò kebab gà';
+  $('#spitSel').hidden = spits.length < 2;
+  document.querySelectorAll('#spitSel .opt').forEach((b) => b.classList.toggle('on', +b.dataset.sp === G.spitIdx));
+  $('#bSpin').textContent = s.spin ? '⟳ Đang xoay' : '⏸ Đứng yên'; $('#bSpin').classList.toggle('on', s.spin);
+  $('#heatV').textContent = s.heat ? '🔥'.repeat(s.heat) : 'Tắt';
+}
+const gctx = $('#gauge').getContext('2d');
+function drawGauge() {
+  const s = spits[G.spitIdx], prof = s.frontProfile(), w = 220, h = 78, x = gctx, tc = [0, 0, 0];
+  x.clearRect(0, 0, w, h);
+  const bw = (w - 20) / SH;
+  prof.forEach((p, b) => { cookColor(p.c, tc); x.fillStyle = `rgb(${tc[0] * 255},${tc[1] * 255},${tc[2] * 255})`; const bh = clamp((p.r - s.rMin) / (s.rTop - s.rMin), 0, 1) * (h - 22) + 3; x.fillRect(10 + b * bw, h - 12 - bh, bw - 1, bh); });
+  x.fillStyle = 'rgba(60,207,122,.18)'; x.fillRect(0, 0, w, 0); // vùng
+  const kb = (G.knifeY - s.y0) / s.h * SH; x.fillStyle = '#fff'; x.fillRect(10 + kb * bw - 1, 0, 2, h - 10);
+  x.fillStyle = '#c9b4a0'; x.font = '10px system-ui'; x.fillText('đáy', 8, h - 1); x.fillText('đỉnh', w - 28, h - 1);
+  const b0 = clamp(Math.floor(kb), 0, SH - 1), c0 = prof[b0].c;
+  $('#cookTxt').innerHTML = `Chỗ dao: <b style="color:${c0 < 0.7 ? '#ff8b80' : c0 <= 1.25 ? '#3ccf7a' : '#ffb84d'}">${cookName(c0)}</b> · Còn ${Math.round(s.frac() * 100)}% cây thịt`;
+  const P = G.pools[s.kind];
+  $('#poolTxt').textContent = `Khay ${s.kind === 'beef' ? 'bò' : 'gà'}: ${Math.round(P.g)} g ≈ ${Math.floor(P.g / SCOOP)} muỗng · độ nóng ${P.g ? Math.round(P.t / P.g * 100) : 0}%`;
+  $('#bReload').disabled = s.frac() > 0.15;
+}
+$('#bWrap').addEventListener('click', wrapItem); $('#bTrash').addEventListener('click', trashItem); $('#bDrink').addEventListener('click', openDrinks);
+
+// =====================================================================================================
+// 13. HUD, nhãn, bong bóng
+// =====================================================================================================
+const v3 = new THREE.Vector3();
+function project(obj, up = 0) { obj.getWorldPosition(v3); v3.y += up; v3.project(camera); if (v3.z > 1) return null; return { x: (v3.x * 0.5 + 0.5) * innerWidth, y: (-v3.y * 0.5 + 0.5) * innerHeight }; }
+const bubEls = new Map(), lblEls = [];
+function updateBubbles() {
+  const L = $('#bubbles'), seen = new Set();
+  for (const c of G.customers) {
+    seen.add(c.id); let el = bubEls.get(c.id);
+    if (!el) { el = document.createElement('div'); el.className = 'bb'; el.innerHTML = '<div class="say" hidden></div><div class="ring" hidden><span></span></div>'; L.appendChild(el); bubEls.set(c.id, el); }
+    const p = G.station === 'counter' && G.mode === 'play' ? project(c.R.head, 0.25) : null;
+    if (!p) { el.style.display = 'none'; continue; }
+    el.style.display = ''; el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+    const say = el.firstChild, ring = el.lastChild; say.hidden = !(c.sayT > 0); if (!say.hidden && say.textContent !== c.say) say.textContent = c.say;
+    const w = c.state === 'order' || c.state === 'wait'; ring.hidden = !w;
+    if (w) { const pc2 = clamp(c.pat / c.patMax, 0, 1); ring.style.setProperty('--p', pc2 * 100 + '%'); ring.style.setProperty('--c', pc2 > 0.5 ? '#3ccf7a' : pc2 > 0.25 ? '#ffc94d' : '#ff5a4f'); const ic = c.state === 'order' ? '❗' : ING[c.order.base].i; if (ring.firstChild.textContent !== ic) ring.firstChild.textContent = ic; }
+  }
+  for (const [id, el] of bubEls) if (!seen.has(id)) { el.remove(); bubEls.delete(id); }
+  // nhãn khu làm bánh
+  const show = G.station === 'prep' && G.mode === 'play';
+  W.labels.forEach((l, i) => {
+    let el = lblEls[i]; if (!el) { el = document.createElement('div'); el.className = 'lbl'; L.appendChild(el); lblEls[i] = el; }
+    const p = show ? project(l.o, l.at) : null;
+    if (!p || p.x < -40 || p.x > innerWidth + 40) { el.style.display = 'none'; return; }
+    const k = l.act.split(':')[1]; let txt = l.label, out = false;
+    if (S.stock[k] !== undefined) { txt += ' ' + S.stock[k]; out = S.stock[k] <= 0; }
+    if (l.act.startsWith('meat:')) { const P = G.pools[k]; txt += ' ' + Math.floor(P.g / SCOOP) + 'm'; out = P.g < SCOOP * 0.5; if (k === 'chicken' && spits.length < 2) { el.style.display = 'none'; return; } }
+    if (l.act === 'press') { txt = G.press.item ? `♨️ ${G.press.t.toFixed(1)}s ${G.press.t < 3 ? '…' : G.press.t <= 8 ? '✓ giòn' : '⚠ cháy'}` : '♨️ Máy ép'; out = G.press.t > 8; }
+    el.style.display = ''; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; if (el.textContent !== txt) el.textContent = txt; el.classList.toggle('out', out);
+  });
+}
+function flyText(obj, t) { const p = project(obj, 0.3); if (!p) return; const el = document.createElement('div'); el.className = 'fly'; el.textContent = t; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; $('#bubbles').appendChild(el); setTimeout(() => el.remove(), 1600); }
+let toastT = 0;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2000); }
+const stars = (r) => { const f = Math.round(r * 2) / 2; let s = ''; for (let i = 1; i <= 5; i++) s += f >= i ? '★' : f >= i - 0.5 ? '⯪' : '☆'; return s; };
+let hudKey = '';
+function updateHUD() {
+  const h = Math.min(G.time, 24), hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 5) * 5;
+  const tk = G.customers.filter((c) => c.state === 'wait').map((c) => { const o = c.order, p = clamp(c.pat / c.patMax, 0, 1) * 100; return `<div class="tk"><b>${ING[o.base].i} ${({ banhmi: 'Bánh mì', wrap: 'Cuốn', box: 'Hộp' })[o.base]} ${o.kind === 'chicken' ? '🐔' : '🐄'}${o.size === 3 ? '×3' : ''}</b><div class="r">${o.top.map((k) => ING[k].i).join('')} ${o.sauce.map((k) => ING[k].i).join('')}${o.toast ? ' ♨️giòn' : ''}${o.drink ? ' ' + ING[o.drink].i : ''}</div><div class="bar"><i style="width:${p.toFixed(0)}%;background:${p > 50 ? '#3ccf7a' : p > 25 ? '#ffc94d' : '#ff5a4f'}"></i></div></div>`; }).join('');
+  const key = [Math.round(S.money), S.rating.toFixed(2), hh, mm, S.day, tk].join('|'); if (key === hudKey) return; hudKey = key;
+  $('#money b').textContent = fmt(S.money); $('#rate').textContent = stars(S.rating) + ' ' + S.rating.toFixed(1);
+  $('#clock').textContent = `${h < 17.5 ? '☀️' : h < 18.8 ? '🌇' : '🌙'} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  $('#dayN').textContent = 'Ngày ' + S.day; $('#tickets').innerHTML = tk;
+}
+function hintText() {
+  if (G.station === 'counter') { const o = G.customers.filter((c) => c.state === 'order').length, w = G.customers.filter((c) => c.state === 'wait').length; return o ? `❗ ${o} khách đang vẫy – chạm để nhận đơn` : w && G.tray.length ? '👉 Chạm khách đang chờ để giao món' : w ? '🥙 Có đơn chờ – sang Làm bánh (phím 3)' : 'Chờ khách…'; }
+  if (G.station === 'spit') return 'Kéo dao trên mặt thịt (hoặc giữ Space/nút Cắt) để lạng phần vàng nâu';
+  return 'Chạm nguyên liệu để thêm · kéo ngang để trượt quầy · Enter gói';
+}
+
+// =====================================================================================================
+// 14. Ngày đêm (ánh sáng ngoài phố)
+// =====================================================================================================
+const C3 = (h) => new THREE.Color(h);
+const SKY = { dT: C3('#5d9be0'), dB: C3('#d6e6f2'), sT: C3('#3a4c8c'), sB: C3('#ff9a5a'), nT: C3('#070b18'), nB: C3('#1b2340') };
+function setEnv(h) {
+  const day = smooth(19.2, 17.6, h), dusk = Math.max(0, 1 - Math.abs(h - 18.3) / 0.9), on = smooth(17.8, 18.6, h);
+  const top = SKY.nT.clone().lerp(SKY.dT, day).lerp(SKY.sT, dusk * 0.6), bot = SKY.nB.clone().lerp(SKY.dB, day).lerp(SKY.sB, dusk);
+  W.sky.material.uniforms.top.value.copy(top); W.sky.material.uniforms.bot.value.copy(bot); scene.fog.color.copy(bot);
+  const sun = W.lights.sun, alt = clamp((19 - h) / 9, 0, 1);
+  sun.position.set(-4 + (h - 10) * 1.1, 3 + alt * 8, 10); sun.intensity = 2.0 * day; sun.color.set('#fff6e8').lerp(C3('#ff9a4a'), smooth(15.5, 18.3, h));
+  W.lights.hemi.intensity = 0.25 + day * 0.4; W.lights.hemi.color.set('#8aa0d0').lerp(C3('#dfe9ff'), day);
+  W.streetLamps.forEach((s) => { s.L.intensity = on * 14; s.m.emissiveIntensity = on * 3; });
+  W.farWin.forEach((m) => { m.emissiveIntensity = on * 0.35; m.color.set('#ffffff').lerp(C3('#5a5560'), on * 0.6); });
+  W.signMat.emissiveIntensity = 0.25 + on * (S.up.neon ? 1.6 : 0.8);
+}
+
+// =====================================================================================================
+// 15. Âm thanh (WebAudio tự tạo)
+// =====================================================================================================
+const SFX = (() => {
+  let ctx = null, master = null, sizzleG = null, on = S.sound !== false;
+  const nb = (sec, brown) => { const n = ctx.sampleRate * sec, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (brown) { l = (l + 0.02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; } return b; };
+  const env = (g, t, a, p, dcy) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); };
+  const noise = (dur, f, q, vol, type = 'bandpass') => { if (!ctx) return; const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = nb(dur); const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ctx.createGain(); env(g, t, 0.01, vol, dur); s.connect(fl).connect(g).connect(master); s.start(t); };
+  const tones = (fs, step, type = 'triangle', vol = 0.15, len = 0.16) => { if (!ctx) return; const t = ctx.currentTime; fs.forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; o.connect(g).connect(master); env(g, t + i * step, 0.01, vol, len); o.start(t + i * step); o.stop(t + i * step + len + 0.05); }); };
+  return {
+    init() {
+      if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = on ? 0.8 : 0; master.connect(ctx.destination);
+      const s = ctx.createBufferSource(); s.buffer = nb(3); s.loop = true; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500; sizzleG = ctx.createGain(); sizzleG.gain.value = 0; s.connect(hp).connect(sizzleG).connect(master); s.start();
+      const a = ctx.createBufferSource(); a.buffer = nb(4, true); a.loop = true; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; const ag = ctx.createGain(); ag.gain.value = 0.14; a.connect(lp).connect(ag).connect(master); a.start();
+      const moto = () => { if (!ctx) return; const t = ctx.currentTime, d = 2.5 + Math.random() * 1.5, o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(60 + Math.random() * 30, t); o.frequency.linearRampToValueAtTime(48, t + d); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035, t + d / 2); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(f).connect(g).connect(master); o.start(t); o.stop(t + d + 0.1); setTimeout(moto, 3000 + Math.random() * 6000); };
+      setTimeout(moto, 2000);
+    },
+    set(v) { on = v; if (master) master.gain.setTargetAtTime(v ? 0.8 : 0, ctx.currentTime, 0.05); },
+    get on() { return on; },
+    sizzle(v) { if (sizzleG) sizzleG.gain.setTargetAtTime(v * 0.05, ctx.currentTime, 0.2); },
+    slice() { noise(0.08, 3500 + Math.random() * 1500, 2, 0.07); },
+    scoop() { noise(0.12, 1200, 1.5, 0.12); },
+    squeeze() { noise(0.25, 600, 3, 0.15, 'lowpass'); },
+    paper() { noise(0.2, 2500, 0.8, 0.1); },
+    hiss() { noise(1.2, 3200, 0.7, 0.12); },
+    bell() { tones([1568, 2093], 0.12, 'sine', 0.12, 0.4); },
+    cash() { tones([1318, 1760, 2637], 0.06, 'square', 0.05, 0.1); },
+    happy() { tones([523, 659, 784], 0.08); },
+    angry() { tones([220, 185, 147], 0.12, 'sawtooth', 0.06, 0.2); },
+    click() { tones([900], 0, 'sine', 0.05, 0.04); },
+  };
+})();
+
+// =====================================================================================================
+// 16. Màn hình: bắt đầu, tạm dừng, kho, tổng kết + chợ
+// =====================================================================================================
+function startDay() {
+  G.mode = 'play'; G.running = true; G.time = OPEN; G.spawnT = 3; G.day = newDayStats();
+  G.customers.forEach((c) => scene.remove(c.R.root)); G.customers = [];
+  G.board = null; G.press = { item: null, t: 0 }; G.tray = []; redrawBoard(); redrawPress(); redrawTray();
+  spits.forEach((s) => { s.heat = 2; s.spin = true; if (s.frac() < 0.02 && S.stock['cone_' + s.kind] > 0) { S.stock['cone_' + s.kind]--; s.load(1, 0.9); } });
+  $('#start').hidden = true; $('#sum').hidden = true; $('#hud').hidden = false; setStation('counter');
+  toast(`☀️ Ngày ${S.day}: quầy mở cửa 10:00`);
+}
+$('#bStart').addEventListener('click', () => { SFX.init(); startDay(); if (!lsGet('kebab3d_how')) { lsSet('kebab3d_how', '1'); $('#how').hidden = false; G.mode = 'pause'; } });
+$('#bHow').addEventListener('click', () => { $('#how').hidden = false; });
+$('#bHow2').addEventListener('click', () => { $('#how').hidden = false; });
+$('#bHowOk').addEventListener('click', () => { $('#how').hidden = true; if (G.mode === 'pause' && $('#pause').hidden) G.mode = 'play'; });
+$('#bReset').addEventListener('click', () => { if (!confirm('Xoá tiến độ và chơi lại từ ngày 1?')) return; Object.assign(S, DEF()); writeSave(); spits[0].load(1, 0.9); toast('Đã chơi lại từ đầu'); $('#bStart').textContent = 'Mở quầy · Ngày 1'; });
+function openPause() { G.mode = 'pause'; G.slicing = false; $('#pause').hidden = false; document.querySelectorAll('#qSel .opt').forEach((b) => b.classList.toggle('on', b.dataset.q === Q.name)); }
+function resume() { $('#pause').hidden = true; G.mode = 'play'; }
+$('#bPause').addEventListener('click', openPause); $('#bResume').addEventListener('click', resume);
+$('#qSel').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (!b || b.dataset.q === Q.name) return; lsSet('kebab3d_q', b.dataset.q); const u = new URL(location.href); u.searchParams.delete('q'); location.href = u.toString(); });
+$('#bSound').addEventListener('click', () => { S.sound = !SFX.on; SFX.init(); SFX.set(S.sound); $('#bSound').textContent = S.sound ? '🔊' : '🔇'; writeSave(); });
+$('#bSound').textContent = S.sound !== false ? '🔊' : '🔇';
+$('#bStock').addEventListener('click', () => { $('#stockList').innerHTML = Object.keys(ING).map((k) => `<div class="it"><b>${ING[k].i} ${ING[k].n}</b><small>Còn ${S.stock[k] || 0}</small></div>`).join(''); $('#stockScr').hidden = false; if (G.mode === 'play') G.mode = 'pause'; });
+$('#bStockOk').addEventListener('click', () => { $('#stockScr').hidden = true; if (G.mode === 'pause' && $('#pause').hidden && $('#how').hidden) G.mode = 'play'; });
+let shopTab = 'ing';
+function endDay() {
+  G.running = false; G.mode = 'sum'; G.slicing = false;
+  const N = G.day; N.rate1 = S.rating; N.profit = N.revenue + N.tips - N.cost;
+  S.left.beef = spits[0].frac(); if (spits[1]) S.left.chicken = spits[1].frac();
+  S.best = Math.max(S.best || 0, N.revenue + N.tips); S.day++; writeSave();
+  const dr = N.rate1 - N.rate0;
+  $('#sumT').textContent = `🌙 Hết ca ngày ${S.day - 1}!`;
+  $('#sumStat').innerHTML = `<span>🥙 Khách đã phục vụ</span><b>${N.served}${N.perfect ? ` (⭐ ${N.perfect} hoàn hảo)` : ''}</b><span>😤 Khách bỏ đi</span><b>${N.angry}</b><span>💵 Doanh thu</span><b>${fmt(N.revenue)}</b><span>🎁 Tiền boa</span><b>${fmt(N.tips)}</b><span>🧾 Nguyên liệu đã dùng</span><b>−${fmt(N.cost)}</b><span>📈 Lãi</span><b style="color:${N.profit >= 0 ? '#3ccf7a' : '#ff5a4f'}">${fmt(N.profit)}</b><span>⭐ Uy tín</span><b>${stars(N.rate1)} ${N.rate1.toFixed(1)} (${dr >= 0 ? '+' : ''}${dr.toFixed(2)})</b><span>💰 Tiền hiện có</span><b style="color:#ffc46b" id="sumMoney">${fmt(S.money)}</b>`;
+  $('#hud').hidden = true; $('#sum').hidden = false; renderShop();
+}
+function renderShop() {
+  document.querySelectorAll('#sum .tabs2 button').forEach((b) => b.classList.toggle('on', b.dataset.tab === shopTab));
+  if (shopTab === 'ing') $('#shop').innerHTML = Object.keys(ING).filter((k) => k !== 'cone_chicken' || S.up.spit2).map((k) => { const I = ING[k]; return `<div class="it"><b>${I.i} ${I.n}</b><small>Còn ${S.stock[k] || 0} · gói ${I.pack}</small><button data-buy="${k}" ${S.money < I.cost ? 'disabled' : ''}>Mua ${fmt(I.cost)}</button></div>`; }).join('');
+  else $('#shop').innerHTML = Object.keys(UPG).map((k) => { const U = UPG[k], own = !!S.up[k]; return `<div class="it ${own ? 'own' : ''}"><b>${U.i} ${U.n}</b><small>${U.d}</small><button data-up="${k}" ${own || S.money < U.p ? 'disabled' : ''}>${own ? '✓ Đã có' : fmt(U.p)}</button></div>`; }).join('');
+  const m = $('#sumMoney'); if (m) m.textContent = fmt(S.money);
+}
+$('#sum').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab) { shopTab = b.dataset.tab; renderShop(); }
+  else if (b.dataset.buy) { const I = ING[b.dataset.buy]; if (S.money >= I.cost) { S.money -= I.cost; S.stock[b.dataset.buy] = (S.stock[b.dataset.buy] || 0) + I.pack; writeSave(); SFX.cash(); renderShop(); } }
+  else if (b.dataset.up) { const U = UPG[b.dataset.up]; if (!S.up[b.dataset.up] && S.money >= U.p) { S.money -= U.p; S.up[b.dataset.up] = 1; applyUpgrades(); writeSave(); SFX.happy(); toast('Đã nâng cấp: ' + U.n); renderShop(); } }
+});
+$('#bNext').addEventListener('click', () => startDay());
+function applyUpgrades() { ensureSpit2(); ensureTrayPiles(); heatLamp.visible = !!S.up.lamp; }
+applyUpgrades();
+$('#bStart').textContent = 'Mở quầy · Ngày ' + S.day;
+
+// giảm ánh sáng môi trường (RoomEnvironment rất sáng) cho cảnh trong quầy trông thật hơn
+// =====================================================================================================
+// 17. Vòng lặp
+// =====================================================================================================
+function step(dt) {
+  const play = G.mode === 'play';
+  if (play && G.running) {
+    G.time += dt * (CLOSE - OPEN) / DAY_SEC;
+    if (G.time < CLOSE - 0.5) { G.spawnT -= dt; if (G.spawnT <= 0) { spawnCustomer(); G.spawnT = spawnInterval() * (0.7 + Math.random() * 0.6); } }
+  }
+  if (play || G.mode === 'title') {
+    spits.forEach((s) => s.update(dt, !play));
+    if (play) updateCustomers(dt); else G.customers.forEach((c) => c.an.update(dt, 0));
+    // khay thịt nguội dần
+    Object.values(G.pools).forEach((P) => { if (P.g) P.t = Math.max(0, P.t - P.g * dt / (S.up.lamp ? 900 : 180)); });
+    if (G.press.item) { G.press.t += dt * (S.up.press ? 2 : 1); }
+    // cắt thịt
+    const s = spits[G.spitIdx];
+    if (play && G.station === 'spit' && G.slicing) {
+      if (G.sliceAuto) { G.knifeY -= dt * 0.22; if (G.knifeY < s.y0 + 0.02) G.knifeY = s.y0 + s.h - 0.02; }
+      const r = s.slice(dt, G.knifeY, S.up.slicer ? 0.036 : 0.018);
+      if (r.g > 0) { poolAdd(s.kind, r); emitShavings(s, r.cook / r.g); if (Math.random() < dt * 14) SFX.slice(); }
+    }
+    G.knifeY = clamp(G.knifeY, s.y0 + 0.01, s.y0 + s.h - 0.01);
+  }
+  updateFx(dt);
+  if (play && G.running && G.time >= CLOSE && G.customers.every((c) => c.state === 'leave' || c.state === 'pay' || c.state === 'angry')) endDay();
+  if (play && G.time >= CLOSE + 0.6) { G.customers.forEach((c) => { if (c.state === 'order' || c.state === 'wait') leaveAngry(c); }); }
+}
+const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), zero = new THREE.Vector3(0, 0, 0);
+let shvI = 0;
+function emitShavings(s, cook) {
+  if (Math.random() > 0.6) return;
+  const ca = s.camAngle(), r = s.surfR(G.knifeY);
+  const it = shv[shvI++ % SHV]; it.life = 0.9; it.p.set(s.x + Math.sin(ca) * (r + 0.01), G.knifeY, s.z + Math.cos(ca) * (r + 0.01)); it.v.set((Math.random() - 0.5) * 0.3, 0.2, 0.15 + Math.random() * 0.2); it.r = Math.random() * 6;
+  cookColor(cook, tmpC); shavings.setColorAt(shvI % SHV, pc.setRGB(tmpC[0], tmpC[1], tmpC[2])); if (shavings.instanceColor) shavings.instanceColor.needsUpdate = true;
+}
+function updateFx(dt) {
+  shv.forEach((it, i) => {
+    if (it.life > 0) { it.life -= dt; it.v.y -= 9.8 * dt; it.p.addScaledVector(it.v, dt); if (it.p.y < 1.08) { it.p.y = 1.08; it.v.set(0, 0, 0); } it.r += dt * 8; ee.set(it.r, it.r * 0.7, 0); qq.setFromEuler(ee); m4.compose(it.p, qq, one); }
+    else m4.compose(it.p, qq, zero);
+    shavings.setMatrixAt(i, m4);
+  });
+  shavings.instanceMatrix.needsUpdate = true;
+  // khói trên lò, hơi máy ép
+  smoke.forEach((p, i) => {
+    p.t += dt; const per = 3; if (p.t > per) p.t -= per; const u = p.t / per;
+    const s = spits[i % spits.length], src = i % 5 === 4 ? press : null;
+    const heat = src ? (G.press.item ? 1 : 0) : s.heat / 3;
+    if (src) { press.getWorldPosition(v3); p.s.position.set(v3.x + Math.sin(i + p.t) * 0.05, v3.y + 0.1 + u * 0.5, v3.z); }
+    else p.s.position.set(s.x + Math.sin(i * 2 + p.t) * 0.08, 1.6 + u * 0.8, s.z - 0.08 + Math.cos(i + p.t) * 0.05);
+    const sc = 0.15 + u * 0.45; p.s.scale.set(sc, sc, 1); p.s.material.opacity = Math.sin(u * Math.PI) * 0.12 * heat;
+  });
+  // máy ép: nắp + sáng
+  lid.rotation.x = lerp(lid.rotation.x, G.press.item ? 0 : -1.1, 0.15);
+  pressGlow.material.emissiveIntensity = G.press.item ? 1.4 : 0.2;
+  Object.values(bottles).forEach((b) => { if (b.userData.sq > 0) { b.userData.sq -= dt; b.scale.set(1 - b.userData.sq * 0.4, 1, 1 - b.userData.sq * 0.4); } else b.scale.set(1, 1, 1); });
+  // dao
+  if (knife.visible) {
+    const s = spits[G.spitIdx], ca = s.camAngle(), r = s.surfR(G.knifeY);
+    knife.position.set(s.x + Math.sin(ca) * (r + 0.006), G.knifeY + (G.slicing ? Math.sin(performance.now() / 40) * 0.008 : 0), s.z + Math.cos(ca) * (r + 0.006));
+    knife.rotation.set(0, ca, G.slicing ? -0.5 : -0.3);
+  }
+}
+let last = performance.now(), hudT = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  step(dt); setEnv(G.mode === 'title' ? 17.2 : G.time); camUpdate(dt);
+  SFX.sizzle(G.mode === 'play' ? spits.reduce((a, s) => a + s.heat, 0) * (G.station === 'spit' ? 1.4 : 0.5) : 0);
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  updateBubbles();
+  hudT -= dt;
+  if (hudT <= 0 && G.mode === 'play') { hudT = 0.15; updateHUD(); $('#hint').textContent = hintText(); if (G.station === 'spit') drawGauge(); if (G.station === 'prep') updatePrepInfo(); }
+  requestAnimationFrame(frame);
+}
+// cảnh màn hình đầu: vài khách đứng trước quầy
+for (let i = 0; i < 2; i++) { const c = spawnCustomer(); if (c) { c.R.root.position.set(WIN[c.win], 0, SHOP.front + 0.42); c.R.root.rotation.y = Math.PI; c.path = []; c.state = 'order'; c.an.pose = i ? 'phone' : 'idle'; } }
+poolAdd('beef', { g: 120, q: 120, cook: 110 });
+requestAnimationFrame(frame);
+
+// =====================================================================================================
+// 18. Tay cầm kiểm thử
+// =====================================================================================================
+window.KB = {
+  G, S, spits, pans, act, setStation, wrapItem, trashItem, reloadSpit, scoreOrder, makeOrder, cookQ, startDay, endDay,
+  spawn: () => spawnCustomer(), takeOrder, deliver, custTap,
+  advance(sec, dt = 1 / 30) { for (let t = 0; t < sec - 1e-9; t += dt) step(dt); camUpdate(1); updateHUD(); return G.time; },
+  slice(sec, y) { const s = spits[G.spitIdx]; G.station = 'spit'; G.knifeY = y ?? (s.y0 + s.h * 0.6); G.slicing = true; G.sliceAuto = y == null; for (let t = 0; t < sec; t += 1 / 30) step(1 / 30); G.slicing = false; return G.pools[s.kind].g; },
+  setTime(h) { G.time = h; }, camera, scene, W, pools: G.pools,
+  screenOf(a, up = 0.04) { const o = W.click.find((x) => x.userData.act === a); if (!o) return null; camUpdate(1); return project(o, up); },
+  hitAt(x, y) { return hitAct({ clientX: x, clientY: y }); },
+  screenOfMeat() { const s = spits[G.spitIdx]; camUpdate(1); const v = new THREE.Vector3(s.x, s.y0 + s.h * 0.55, s.z); v.project(camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }; },
+};
+</script>
+</body>
+</html>
