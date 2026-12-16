@@ -111,6 +111,10 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 - [x] Điền số giây cho từng đoạn, chia mỗi N giây / K phần đều, bắt đầu từ giây X, đoạn cuối lấy phần còn lại; chế độ Nhanh (sao chép, không mất chất lượng) và Mã hoá lại; tải từng đoạn, ZIP, hoặc lưu thẳng vào thư mục.
 - [ ] Nhập mốc theo thời gian (mm:ss) thay vì số giây, đoạn không liền nhau/chồng nhau, tách theo chương/cảnh tự động, hiện ảnh thu nhỏ từng đoạn, thử trên file nhiều GB/HEVC/Safari/Firefox.
 
+## 🎛️ Remix Lab (app/remixlab, chạy trên trình duyệt)
+- [x] Đổi tông độc lập với tốc độ (AudioWorklet tự viết), EQ + bộ lọc DJ + saturation + echo theo nhịp + reverb + 8D + đĩa than + stereo, 10 preset + preset riêng + mã chia sẻ, vòng lặp A–B, phổ + vu-mét, dò BPM, A/B bản gốc, xuất WAV 16/24-bit nhanh hơn thời gian thực.
+- [ ] Xuất MP3/AAC, tách giọng/nhạc cụ bằng AI, xếp chồng nhiều bài (DJ crossfade), tự khớp nhịp 2 bài, thử file dài/Safari/Firefox và nghe thực tế chất lượng dịch tông.
+
 ## 🍜 Hủ Tiếu Gõ 3D – Đêm Sài Gòn (games/hutieugo)
 - [x] Phố đêm 3D (nhà phố gạch men, xe hủ tiếu gõ, bàn inox + ghế đỏ, xe tay ga, biển tên đường, dây điện, xe máy chạy), nhân vật hoạt hình dựng bằng code (8 kiểu, mắt chớp, biểu cảm), khách tự tới/gọi món/chờ/ăn/trả tiền/bỏ đi, nấu theo bước (sợi, trụng vùng xanh, topping, rau, chan nước lèo), tiền + boa + uy tín, gõ mõ hút khách, đêm 18:00–24:00, chợ nguyên liệu + 7 nâng cấp, lưu máy, WASD + cảm ứng.
 - [x] Bản 2: nấu chi tiết 6 bước (trụng, xóc ráo, topping, chan nước lèo tới vạch, rau) có tô 3D xem trước; ca bán chiều → hoàng hôn → đêm (mặt trời, bóng dài, đèn bật dần); mưa theo lịch có dự báo, đất ướt phản chiếu, sấm sét, khách cầm dù, nâng cấp bạt che mưa.
