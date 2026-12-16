@@ -183,7 +183,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 
 // =====================================================================================================
 // 0. Cấu hình, tiện ích
@@ -222,17 +223,91 @@ const pmrem = new THREE.PMREMGenerator(renderer);
   const env = new RoomEnvironment(); env.traverse((o) => { if (o.isLight) o.intensity *= 0.45; if (o.material && o.material.isMeshBasicMaterial) o.material.color.multiplyScalar(0.45); });
   scene.environment = pmrem.fromScene(env, 0.03).texture;
 }
-let composer = null, bloom = null;
+// ---- hậu kỳ điện ảnh (cách làm theo Saltline): HDR → AO → bloom → tone map ACES/AgX + chỉnh màu → FXAA + làm nét + hạt phim
+const POST = { exposure: 1.0, agxMix: 0.3, sat: 1.05, vignette: 0.32, ca: 0.0012, grain: 0.022, sharpen: 0.28, lookPower: 1.12, lookSat: 1.15 };
+const GRADE = {
+  uniforms: { tDiffuse: { value: null }, uExposure: { value: POST.exposure }, uAgxMix: { value: POST.agxMix }, uSat: { value: POST.sat }, uVignette: { value: POST.vignette }, uCA: { value: POST.ca }, uAspect: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `
+  uniform sampler2D tDiffuse; uniform float uExposure, uAgxMix, uSat, uVignette, uCA, uAspect; varying vec2 vUv;
+  float luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+  const mat3 R2S = mat3(vec3(1.6605,-0.1246,-0.0182), vec3(-0.5876,1.1329,-0.1006), vec3(-0.0728,-0.0083,1.1187));
+  const mat3 S2R = mat3(vec3(0.6274,0.0691,0.0164), vec3(0.3293,0.9195,0.0880), vec3(0.0433,0.0113,0.8956));
+  vec3 agxC(vec3 x){ vec3 x2=x*x; vec3 x4=x2*x2; return 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + 0.4298*x2 + 0.1191*x - 0.00232; }
+  vec3 agx(vec3 c){
+    const mat3 inset = mat3(vec3(0.8566,0.1373,0.1119), vec3(0.0951,0.7612,0.0768), vec3(0.0483,0.1014,0.8113));
+    const mat3 outset = mat3(vec3(1.1271,-0.1413,-0.1413), vec3(-0.1106,1.1578,-0.1106), vec3(-0.0165,-0.0165,1.2519));
+    c = inset * (S2R * c); c = clamp((log2(max(c,1e-10)) + 12.47393) / 16.5, 0.0, 1.0); c = agxC(c);
+    float l = luma(c); c = pow(max(c,vec3(0.0)), vec3(${POST.lookPower.toFixed(2)})); c = l + (c - l) * ${POST.lookSat.toFixed(2)};
+    c = outset * c; c = pow(max(c,vec3(0.0)), vec3(2.2)); return clamp(R2S * c, 0.0, 1.0);
+  }
+  vec3 aces(vec3 c){
+    const mat3 iM = mat3(vec3(0.59719,0.07600,0.02840), vec3(0.35458,0.90834,0.13383), vec3(0.04823,0.01566,0.83777));
+    const mat3 oM = mat3(vec3(1.60475,-0.10208,-0.00327), vec3(-0.53108,1.10813,-0.07276), vec3(-0.07367,-0.00605,1.07602));
+    vec3 v = iM * (c * 1.3); vec3 a = v*(v+0.0245786)-0.000090537; vec3 b = v*(0.983729*v+0.4329510)+0.238081; return clamp(oM*(a/b), 0.0, 1.0);
+  }
+  vec3 toSRGB(vec3 c){ return mix(c*12.92, 1.055*pow(max(c,vec3(0.0)), vec3(1.0/2.4)) - 0.055, step(vec3(0.0031308), c)); }
+  void main(){
+    vec2 c = vUv - 0.5; float r2 = dot(c*vec2(uAspect,1.0), c*vec2(uAspect,1.0)) / (0.25*(uAspect*uAspect+1.0));
+    vec2 off = c * r2 * uCA;
+    vec3 col = vec3(texture2D(tDiffuse, vUv+off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv-off).b) * uExposure;
+    col = mix(aces(col), agx(col), uAgxMix);
+    float l = luma(col);
+    col *= mix(vec3(0.86,1.0,1.1), vec3(1.06,1.0,0.9), smoothstep(0.03, 0.55, l));   // bóng lạnh, sáng ấm
+    col = mix(col, col*col*(3.0-2.0*col), 0.2);                                        // đường cong S nhẹ
+    col = col * 0.99 + vec3(0.006, 0.007, 0.009);                                      // nâng đen hơi xanh
+    l = luma(col); col = mix(vec3(l), col, uSat);
+    float vr = smoothstep(0.15, 1.05, r2); col *= 1.0 - uVignette * vr * vr * (3.0 - 2.0 * vr);
+    col = toSRGB(clamp(col, 0.0, 1.0));
+    gl_FragColor = vec4(col, dot(col, vec3(0.299,0.587,0.114)));
+  }`,
+};
+const FINAL = {
+  uniforms: { tDiffuse: { value: null }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, uTime: { value: 0 }, uGrain: { value: POST.grain }, uSharpen: { value: POST.sharpen } },
+  vertexShader: GRADE.vertexShader,
+  fragmentShader: `
+  uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uTime, uGrain, uSharpen; varying vec2 vUv;
+  float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+  void main(){
+    vec4 M = texture2D(tDiffuse, vUv); vec3 col = M.rgb;
+    vec4 NW = texture2D(tDiffuse, vUv + vec2(-1.,-1.)*uTexel), NE = texture2D(tDiffuse, vUv + vec2(1.,-1.)*uTexel);
+    vec4 SW = texture2D(tDiffuse, vUv + vec2(-1.,1.)*uTexel), SE = texture2D(tDiffuse, vUv + vec2(1.,1.)*uTexel);
+    float lMin = min(M.a, min(min(NW.a,NE.a), min(SW.a,SE.a))), lMax = max(M.a, max(max(NW.a,NE.a), max(SW.a,SE.a))), ct = lMax - lMin;
+    if (ct > max(0.0312, lMax * 0.10)) {
+      vec2 dir = vec2(-((NW.a+NE.a)-(SW.a+SE.a)), (NW.a+SW.a)-(NE.a+SE.a));
+      float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + max((NW.a+NE.a+SW.a+SE.a)*0.03125, 0.0078125));
+      dir = clamp(dir*rcp, vec2(-8.0), vec2(8.0)) * uTexel;
+      vec4 A = 0.5 * (texture2D(tDiffuse, vUv + dir*(1.0/3.0-0.5)) + texture2D(tDiffuse, vUv + dir*(2.0/3.0-0.5)));
+      vec4 B = A*0.5 + 0.25*(texture2D(tDiffuse, vUv - dir*0.5) + texture2D(tDiffuse, vUv + dir*0.5));
+      col = (B.a < lMin || B.a > lMax) ? A.rgb : B.rgb;
+    }
+    vec3 blur = (NW.rgb + NE.rgb + SW.rgb + SE.rgb) * 0.25;
+    col += (M.rgb - blur) * uSharpen * (1.0 - smoothstep(0.04, 0.22, ct));
+    vec2 sd = gl_FragCoord.xy + fract(uTime * vec2(7.31, 3.17)) * vec2(311.7, 173.3);
+    float g = h12(sd) + h12(sd + 57.3) - 1.0, l = dot(col, vec3(0.299,0.587,0.114));
+    col += g * uGrain * mix(1.0, 0.3, smoothstep(0.25, 0.9, l)) * (0.35 + 0.65 * smoothstep(0.0, 0.08, l));
+    col += (h12(gl_FragCoord.xy * 1.37 + 11.0) + h12(gl_FragCoord.xy * 0.71 + 3.0) - 1.0) / 255.0;
+    gl_FragColor = vec4(col, 1.0);
+  }`,
+};
+let composer = null, bloom = null, gtao = null, gradePass = null, finalPass = null;
 if (Q.lv >= 1) {
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), Q.lv >= 2 ? 0.3 : 0.22, 0.4, 0.95);
-  composer.addPass(bloom); composer.addPass(new OutputPass());
+  if (Q.lv >= 2) { gtao = new GTAOPass(scene, camera, 640, 360); gtao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12 }); gtao.blendIntensity = 0.9; composer.addPass(gtao); }
+  bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), Q.lv >= 2 ? 0.42 : 0.32, 0.55, 0.9);
+  composer.addPass(bloom);
+  gradePass = new ShaderPass(GRADE); composer.addPass(gradePass);
+  finalPass = new ShaderPass(FINAL); composer.addPass(finalPass);
+  renderer.toneMapping = THREE.NoToneMapping; // tone map do shader GRADE làm
 }
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   composer && composer.setSize(w, h);
+  if (gradePass) gradePass.uniforms.uAspect.value = w / h;
+  if (finalPass) { const pr = renderer.getPixelRatio(); finalPass.uniforms.uTexel.value.set(1 / (w * pr), 1 / (h * pr)); }
+  if (gtao) gtao.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
 }
 addEventListener('resize', resize); resize();
 const portrait = () => innerHeight > innerWidth;
@@ -289,6 +364,9 @@ const T = {};
     for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(255,236,200,${0.25 + Math.random() * 0.35})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 0.8 + Math.random() * 1.8, 0, TAU); x.fill(); }
   });
   T.meat = tex(col, 3, 2); T.meatN = tex(normalFrom(col, 6), 3, 2, false);
+  // độ nhám: chỗ mỡ/nước thịt bóng hơn (tối), thớ thịt nhám hơn (sáng)
+  const rc = cvs(256, 256, (x, w, h) => { x.drawImage(col, 0, 0, w, h); const d = x.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const l = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 765; const v = 255 * (0.85 - l * 0.5); d.data[i] = d.data[i + 1] = d.data[i + 2] = v; } x.putImageData(d, 0, 0); });
+  T.meatR = tex(rc, 3, 2, false);
 }
 // vỏ bánh
 {
@@ -370,9 +448,9 @@ const M = {
   floor: new THREE.MeshStandardMaterial({ map: T.floor, roughness: 0.45, metalness: 0.05 }),
   wood: new THREE.MeshStandardMaterial({ map: T.wood, roughness: 0.55 }),
   board: new THREE.MeshStandardMaterial({ color: '#d8b987', map: T.wood, roughness: 0.7 }),
-  meat: new THREE.MeshStandardMaterial({ map: T.meat, normalMap: T.meatN, normalScale: new THREE.Vector2(1.1, 1.1), vertexColors: true, roughness: 0.48, side: THREE.DoubleSide }),
-  pan: new THREE.MeshStandardMaterial({ color: '#b9bdc2', map: T.steel, metalness: 0.75, roughness: 0.72 }),
-  chunk: new THREE.MeshStandardMaterial({ map: T.meat, roughness: 0.5 }),
+  meat: new THREE.MeshPhysicalMaterial({ map: T.meat, normalMap: T.meatN, normalScale: new THREE.Vector2(1.3, 1.3), roughnessMap: T.meatR, vertexColors: true, roughness: 0.62, clearcoat: 0.3, clearcoatRoughness: 0.4, sheen: 0.12, sheenColor: new THREE.Color('#ff9a50'), sheenRoughness: 0.7, side: THREE.DoubleSide }),
+  pan: new THREE.MeshStandardMaterial({ color: '#8f9398', map: T.steel, metalness: 0.45, roughness: 0.66 }),
+  chunk: new THREE.MeshPhysicalMaterial({ map: T.meat, normalMap: T.meatN, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.5 }),
 };
 M.tile.map.colorSpace = THREE.SRGBColorSpace;
 
@@ -405,7 +483,7 @@ function buildShop() {
   // ---- quầy trước (chỗ khách đứng ngoài) : mặt inox, thân ốp gỗ
   const cf = { x0: -2.7, x1: 2.7, z: 0, d: 0.72, top: 0.95 };
   W.counter = cf;
-  add(scene, rbox(cf.x1 - cf.x0, 0.05, cf.d, 0.012), M.steel, 0, cf.top - 0.025, cf.z);
+  add(scene, rbox(cf.x1 - cf.x0, 0.05, cf.d, 0.012), new THREE.MeshStandardMaterial({ color: '#c9ccd0', map: T.steel, metalness: 0.6, roughness: 0.78 }), 0, cf.top - 0.025, cf.z);
   add(scene, new THREE.BoxGeometry(cf.x1 - cf.x0 - 0.04, cf.top - 0.08, cf.d - 0.06), M.wood, 0, (cf.top - 0.05) / 2, cf.z + 0.01);
   add(scene, new THREE.BoxGeometry(cf.x1 - cf.x0, 0.06, cf.d - 0.1), M.black, 0, 0.03, cf.z);
   // kính chắn hơi (sneeze guard) phía khách
@@ -462,7 +540,7 @@ function buildShop() {
   const sun = new THREE.DirectionalLight('#fff1dc', 1.6); sun.position.set(4, 9, 10); sun.target.position.set(0, 0, 0);
   sun.castShadow = Q.lv > 0; sun.shadow.mapSize.set(Q.lv >= 2 ? 2048 : 1024, Q.lv >= 2 ? 2048 : 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -4, near: 1, far: 40 }); sun.shadow.bias = -0.0004;
   scene.add(sun, sun.target); W.lights.sun = sun;
-  const sp1 = new THREE.SpotLight('#fff3e2', 9, 6, 1.0, 0.6, 1.3); sp1.position.set(0.2, 2.75, -0.6); sp1.target.position.set(0, 0.95, -0.05);
+  const sp1 = new THREE.SpotLight('#fff3e2', 6, 6, 1.0, 0.7, 1.3); sp1.position.set(0.2, 2.75, -0.9); sp1.target.position.set(0, 0.95, -0.05);
   sp1.castShadow = Q.lv > 0; sp1.shadow.mapSize.set(1024, 1024); sp1.shadow.bias = -0.0003; scene.add(sp1, sp1.target);
   const sp2 = new THREE.SpotLight('#fff0dc', 6, 6, 0.9, 0.6, 1.3); sp2.position.set(-0.8, 2.75, -1.6); sp2.target.position.set(-1.0, 0.95, -2.2); scene.add(sp2, sp2.target);
   const fill = new THREE.PointLight('#ffe8cf', 1.5, 8, 1.4); fill.position.set(1.5, 2.4, -1.2); scene.add(fill);
@@ -474,7 +552,7 @@ buildShop();
 // =====================================================================================================
 const SH = 28, SA = 48, DENS = 350000; // g/m³ (thịt ép)
 const HEAT = [0, 0.03, 0.055, 0.09];
-const COOK_COL = [[0, [0.82, 0.42, 0.42]], [0.45, [0.76, 0.5, 0.38]], [0.8, [0.6, 0.34, 0.17]], [1.15, [0.45, 0.24, 0.11]], [1.5, [0.24, 0.12, 0.06]], [2, [0.08, 0.05, 0.03]]];
+const COOK_COL = [[0, [0.86, 0.5, 0.48]], [0.45, [0.8, 0.56, 0.44]], [0.8, [0.62, 0.41, 0.27]], [1.15, [0.5, 0.31, 0.19]], [1.5, [0.32, 0.18, 0.1]], [2, [0.12, 0.08, 0.06]]];
 function cookColor(c, out) {
   for (let i = 1; i < COOK_COL.length; i++) if (c <= COOK_COL[i][0] || i === COOK_COL.length - 1) { const [a, ca] = COOK_COL[i - 1], [b, cb] = COOK_COL[i], k = clamp((c - a) / (b - a), 0, 1); out[0] = lerp(ca[0], cb[0], k); out[1] = lerp(ca[1], cb[1], k); out[2] = lerp(ca[2], cb[2], k); return out; }
   return out;
@@ -534,7 +612,7 @@ class Spit {
           rr = (this.r[i1] + this.r[i2] + this.r[i3] + this.r[i4]) / 4; cc = (this.c[i1] + this.c[i2] + this.c[i3] + this.c[i4]) / 4;
         } else { const b = rI === 0 ? 0 : SH - 1; let s2 = 0; for (let s = 0; s < SA; s++) s2 += this.c[b * SA + s]; cc = s2 / SA * 0.7; }
         if (geomToo) { P[k * 3] = Math.sin(a) * rr; P[k * 3 + 1] = y; P[k * 3 + 2] = Math.cos(a) * rr; }
-        cookColor(cc, tmp); C[k * 3] = tmp[0]; C[k * 3 + 1] = tmp[1]; C[k * 3 + 2] = tmp[2];
+        cookColor(cc, tmp); C[k * 3] = tmp[0] ** 2.2; C[k * 3 + 1] = tmp[1] ** 2.2; C[k * 3 + 2] = tmp[2] ** 2.2; // sRGB → tuyến tính
       }
     }
     this.geo.attributes.color.needsUpdate = true;
@@ -633,10 +711,10 @@ add(boardG, rbox(0.46, 0.025, 0.34, 0.01), M.board, 0, 0.012, 0);
 const boardItemG = new THREE.Group(); boardItemG.position.y = 0.025; boardG.add(boardItemG);
 // khay thịt giữ nóng (mỗi loại thịt một khay)
 function makePile(max, w, d) {
-  const im = new THREE.InstancedMesh(geo('chunk', () => new THREE.BoxGeometry(0.03, 0.007, 0.018)), M.chunk, max);
+  const im = new THREE.InstancedMesh(geo('chunk', () => { const g = new THREE.SphereGeometry(0.016, 7, 5); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x * (1.1 + Math.sin(z * 200) * 0.15), y * 0.28 + x * x * 6, z * 0.75); } g.computeVertexNormals(); return g; }), M.chunk, max);
   im.count = 0; im.castShadow = false; im.receiveShadow = true;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
-  for (let i = 0; i < max; i++) { const lay = Math.floor(i / 40); e.set((Math.random() - 0.5) * 0.8, Math.random() * TAU, (Math.random() - 0.5) * 0.8); q.setFromEuler(e); m4.compose(new THREE.Vector3((Math.random() - 0.5) * w * (1 - lay * 0.15), 0.006 + lay * 0.008 + Math.random() * 0.004, (Math.random() - 0.5) * d * (1 - lay * 0.15)), q, one); im.setMatrixAt(i, m4); im.setColorAt(i, new THREE.Color(1, 1, 1)); }
+  for (let i = 0; i < max; i++) { const lay = Math.floor(i / 40); e.set((Math.random() - 0.5) * 0.8, Math.random() * TAU, (Math.random() - 0.5) * 0.8); q.setFromEuler(e); const sc = 0.7 + Math.random() * 0.7; m4.compose(new THREE.Vector3((Math.random() - 0.5) * w * (1 - lay * 0.15), 0.006 + lay * 0.008 + Math.random() * 0.004, (Math.random() - 0.5) * d * (1 - lay * 0.15)), q, new THREE.Vector3(sc, sc, sc * (0.8 + Math.random() * 0.4))); im.setMatrixAt(i, m4); im.setColorAt(i, new THREE.Color(1, 1, 1)); }
   return im;
 }
 const pans = [];
@@ -716,7 +794,7 @@ const knife = new THREE.Group(); scene.add(knife); knife.visible = false;
   add(knife, new THREE.CapsuleGeometry(0.014, 0.1, 4, 10).rotateZ(Math.PI / 2), M.black, 0.065, 0, 0.001, false);
 }
 // mảnh thịt rơi
-const SHV = 70, shavings = new THREE.InstancedMesh(geo('chunk', () => new THREE.BoxGeometry(0.03, 0.007, 0.018)), M.chunk, SHV); shavings.count = SHV; scene.add(shavings);
+const SHV = 70, shavings = new THREE.InstancedMesh(geo('chunk', () => { const g = new THREE.SphereGeometry(0.016, 7, 5); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x * (1.1 + Math.sin(z * 200) * 0.15), y * 0.28 + x * x * 6, z * 0.75); } g.computeVertexNormals(); return g; }), M.chunk, SHV); shavings.count = SHV; scene.add(shavings);
 const shv = Array.from({ length: SHV }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0 }));
 // khói + hơi nóng
 const glowTex = tex(cvs(64, 64, (x, w) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }));
@@ -877,7 +955,7 @@ function poolTake(kind, amt) {
 const pc = new THREE.Color();
 function paintPile(kind) {
   const P = G.pools[kind], pan = pans[kind === 'beef' ? 0 : 1];
-  [pan.pile, pan.trayPile].forEach((im) => { const n = Math.min(P.cols.length, im.instanceMatrix.count); im.count = n; for (let i = 0; i < n; i++) im.setColorAt(i, pc.setRGB(...P.cols[i])); if (im.instanceColor) im.instanceColor.needsUpdate = true; });
+  [pan.pile, pan.trayPile].forEach((im) => { const n = Math.min(P.cols.length, im.instanceMatrix.count); im.count = n; for (let i = 0; i < n; i++) im.setColorAt(i, pc.setRGB(...P.cols[i], THREE.SRGBColorSpace)); if (im.instanceColor) im.instanceColor.needsUpdate = true; });
 }
 spits.forEach((s, i) => { const p = pans[i].trayPile; p.position.set(0, 1.08, 0.14); s.group.add(p); });
 function ensureTrayPiles() { spits.forEach((s, i) => { const p = pans[i].trayPile; if (p.parent !== s.group) { p.position.set(0, 1.08, 0.14); s.group.add(p); } }); }
@@ -898,7 +976,7 @@ function buildItemVis(it, parent) {
   parent.add(breadMesh(it.base, tq));
   const y0 = it.base === 'banhmi' ? 0.07 : it.base === 'wrap' ? 0.01 : 0.008, w = it.base === 'banhmi' ? 0.2 : it.base === 'wrap' ? 0.16 : 0.18, d = it.base === 'banhmi' ? 0.035 : it.base === 'wrap' ? 0.1 : 0.12;
   const n = Math.min(60, Math.round(itemMeat(it) / 4));
-  if (n) { const im = makePile(60, w, d); im.count = n; const cc = cookColor(it.mcook / Math.max(1, itemMeat(it)), [0, 0, 0]); for (let i = 0; i < n; i++) im.setColorAt(i, pc.setRGB(cc[0] * (0.95 + Math.random() * 0.15), cc[1], cc[2])); im.position.y = y0; parent.add(im); }
+  if (n) { const im = makePile(60, w, d); im.count = n; const cc = cookColor(it.mcook / Math.max(1, itemMeat(it)), [0, 0, 0]); for (let i = 0; i < n; i++) im.setColorAt(i, pc.setRGB(cc[0] * (0.95 + Math.random() * 0.15), cc[1], cc[2], THREE.SRGBColorSpace)); im.position.y = y0; parent.add(im); }
   let yy = y0 + 0.02;
   [...it.top].forEach((k, j) => { const im = new THREE.InstancedMesh(geo('top' + k, topGeo[k]), mat(TOPC[k]), 14); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); for (let i = 0; i < 14; i++) { q.setFromEuler(new THREE.Euler(0, Math.random() * TAU, 0)); m4.compose(new THREE.Vector3((Math.random() - 0.5) * w, yy + Math.random() * 0.01, (Math.random() - 0.5) * d), q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); } parent.add(im); yy += 0.004; });
   Object.keys(it.sauce).forEach((k, j) => { for (let n2 = 0; n2 < it.sauce[k]; n2++) { const pts = []; for (let i = 0; i <= 12; i++) pts.push(new THREE.Vector3(-w / 2 + i / 12 * w, yy + 0.006, Math.sin(i * 1.3 + j * 2 + n2) * d * 0.35)); add(parent, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0045, 6), new THREE.MeshPhysicalMaterial({ color: SAUCEC[k], roughness: 0.2, clearcoat: 1 }), 0, 0, 0, false); } });
@@ -1107,7 +1185,7 @@ function updatePrepInfo() {
 const camCur = { p: new THREE.Vector3(0, 1.7, -1.6), l: new THREE.Vector3(0, 1.2, 1.5), fov: 55 };
 function stationCam(st) {
   const P = portrait();
-  if (st === 'title') { const t = performance.now() / 1000; return { p: new THREE.Vector3(Math.sin(t * 0.1) * 1.2 + 1.4, 1.9, 4.6), l: new THREE.Vector3(-0.4 + Math.sin(t * 0.1) * 0.3, 1.15, -1.2), fov: P ? 62 : 42 }; }
+  if (st === 'title') { const t = performance.now() / 1000; if (P) return { p: new THREE.Vector3(Math.sin(t * 0.1) * 0.6, 1.7, 7.4), l: new THREE.Vector3(0, -0.4, -1.0), fov: 58 }; return { p: new THREE.Vector3(Math.sin(t * 0.1) * 1.2 + 1.4, 1.9, 4.6), l: new THREE.Vector3(-0.4 + Math.sin(t * 0.1) * 0.3, 1.15, -1.2), fov: 42 }; }
   if (st === 'counter') return { p: new THREE.Vector3(0, 1.64, -1.5), l: new THREE.Vector3(0, 1.3, 1.4), fov: P ? 78 : 56 };
   if (st === 'spit') { const s = spits[G.spitIdx]; return { p: new THREE.Vector3(s.x + 0.14, 1.52, s.z + (P ? 1.15 : 0.86)), l: new THREE.Vector3(s.x, 1.3, s.z), fov: P ? 64 : 50 }; }
   const l = new THREE.Vector3(G.pan, CT + 0.02, -0.14), dir = new THREE.Vector3(0, 1.3, -0.6).normalize();
@@ -1426,7 +1504,7 @@ function emitShavings(s, cook) {
   if (Math.random() > 0.6) return;
   const ca = s.camAngle(), r = s.surfR(G.knifeY);
   const it = shv[shvI++ % SHV]; it.life = 0.9; it.p.set(s.x + Math.sin(ca) * (r + 0.01), G.knifeY, s.z + Math.cos(ca) * (r + 0.01)); it.v.set((Math.random() - 0.5) * 0.3, 0.2, 0.15 + Math.random() * 0.2); it.r = Math.random() * 6;
-  cookColor(cook, tmpC); shavings.setColorAt(shvI % SHV, pc.setRGB(tmpC[0], tmpC[1], tmpC[2])); if (shavings.instanceColor) shavings.instanceColor.needsUpdate = true;
+  cookColor(cook, tmpC); shavings.setColorAt(shvI % SHV, pc.setRGB(tmpC[0], tmpC[1], tmpC[2], THREE.SRGBColorSpace)); if (shavings.instanceColor) shavings.instanceColor.needsUpdate = true;
 }
 function updateFx(dt) {
   shv.forEach((it, i) => {
@@ -1460,6 +1538,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   step(dt); setEnv(G.mode === 'title' ? 17.2 : G.time); camUpdate(dt);
   SFX.sizzle(G.mode === 'play' ? spits.reduce((a, s) => a + s.heat, 0) * (G.station === 'spit' ? 1.4 : 0.5) : 0);
+  if (finalPass) finalPass.uniforms.uTime.value = now / 1000;
   if (composer) composer.render(); else renderer.render(scene, camera);
   updateBubbles();
   hudT -= dt;
