@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cắt lặng Studio · huyenit</title>
+<meta name="description" content="Tự cắt khoảng lặng, thêm phụ đề .srt, text hook, đổi khung 9:16 nền mờ và xuất hàng loạt video talking head ngay trên trình duyệt. Miễn phí, file không rời khỏi máy bạn.">
+<meta property="og:title" content="Cắt lặng Studio · huyenit">
+<meta property="og:description" content="Cắt khoảng lặng + phụ đề + xuất hàng loạt video talking head, chạy trên trình duyệt.">
+<meta property="og:image" content="../../img/cover-talkcut.webp">
+<meta name="theme-color" content="#fff3f7">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="home" href="../../#/tool/talkcut" title="Về OmniHub" aria-label="Về OmniHub">‹</a>
+  <div class="brand"><b>Cắt lặng Studio</b><small>CẮT LẶNG · PHỤ ĐỀ · XUẤT HÀNG LOẠT</small></div>
+  <nav class="modes" id="modes">
+    <button class="mode on" data-mode="talk"><b>Talking head</b><small>Một video nói, cắt lặng, phụ đề</small></button>
+    <button class="mode" data-mode="review"><b>Review, unboxing</b><small>Ghép nhiều clip thành một</small></button>
+    <button class="mode" data-mode="vlog"><b>Vlog</b><small>Ghép nhanh nhiều clip trong ngày</small></button>
+  </nav>
+  <span class="badge">Chạy trên trình duyệt · file không rời khỏi máy bạn</span>
+</header>
+
+<main class="grid">
+  <aside class="panel left" id="settings" aria-label="Cài đặt"></aside>
+
+  <section class="panel mid" id="drop">
+    <div class="tb">
+      <label class="chk"><input type="checkbox" id="selall" aria-label="Chọn tất cả"> <b id="selinfo">0 video được chọn</b></label>
+      <span class="sp"></span>
+      <button class="btn primary" id="add">+ Thêm video</button>
+      <button class="btn" id="del">Bỏ video đã chọn</button>
+      <button class="btn" id="zip" hidden>Tải tất cả (.zip)</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty">
+      <div class="big">🎬</div>
+      <b>Kéo thả video vào đây</b>
+      <span>Có thể thả kèm file phụ đề <code>.srt</code>/<code>.vtt</code> cùng tên video để tự ghép</span>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </section>
+
+  <aside class="panel right">
+    <h3>Xem trước</h3>
+    <div class="pvbox"><canvas id="pv" width="360" height="640"></canvas></div>
+    <div class="ptr"><button class="btn round" id="pplay" aria-label="Phát">▶</button><span class="mono" id="ptime">0:00 / 0:00</span></div>
+    <button class="btn primary wide" id="edit" disabled>Chỉnh sửa video</button>
+  </aside>
+</main>
+
+<footer class="foot">
+  <div class="ftxt"><b id="bartext">Thêm video để bắt đầu</b><div class="prog"><i id="barfill"></i></div></div>
+  <button class="btn cancel" id="cancel" hidden>Huỷ</button>
+  <button class="btn primary big" id="export" disabled>Xuất 0 video</button>
+</footer>
+
+<div class="editor" id="editor" hidden role="dialog" aria-label="Chỉnh sửa video">
+  <header class="eh"><b id="etitle">Video</b><span class="sp"></span><span class="mono" id="esum"></span><button class="btn" id="eclose">Đóng</button></header>
+  <div class="eg">
+    <section class="ecol ecap">
+      <div class="ebar"><b>Phụ đề</b><span class="sp"></span><button class="btn sm" id="capadd">+ Thêm</button><label class="btn sm" for="capfile">Nhập .srt/.vtt</label><input type="file" id="capfile" accept=".srt,.vtt,text/vtt,text/plain" hidden></div>
+      <p class="hint">Gõ <code>*từ*</code> để nhấn từ đó bằng font 2 và màu nhấn. Thời gian tính theo video gốc.</p>
+      <div id="caps" class="rows"></div>
+    </section>
+    <section class="ecol emid">
+      <div class="pvbox big"><canvas id="epv" width="360" height="640"></canvas></div>
+      <div class="ptr"><button class="btn round" id="eplay" aria-label="Phát">▶</button><span class="mono" id="etime">0:00 / 0:00</span><span class="sp"></span><span class="hint" id="etip">Bấm vùng đỏ để giữ lại · kéo để cắt thêm</span></div>
+      <div class="tlwrap"><canvas id="tl" height="120"></canvas></div>
+    </section>
+    <section class="ecol ehook">
+      <div class="ebar"><b>Text hook</b><span class="sp"></span><button class="btn sm" id="hookadd">+ Thêm text</button></div>
+      <p class="hint">Chữ lớn hiện trên video. Thời gian tính theo video SAU KHI cắt.</p>
+      <div id="hooks" class="rows"></div>
+    </section>
+  </div>
+</div>
+
+<input type="file" id="fin" accept="video/*,.mkv,.mov,.mp4,.m4v,.webm,.srt,.vtt" multiple hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

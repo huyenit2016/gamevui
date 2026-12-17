@@ -112,6 +112,10 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 - [x] Điền số giây cho từng đoạn, chia mỗi N giây / K phần đều, bắt đầu từ giây X, đoạn cuối lấy phần còn lại; chế độ Nhanh (sao chép, không mất chất lượng) và Mã hoá lại; tải từng đoạn, ZIP, hoặc lưu thẳng vào thư mục.
 - [ ] Nhập mốc theo thời gian (mm:ss) thay vì số giây, đoạn không liền nhau/chồng nhau, tách theo chương/cảnh tự động, hiện ảnh thu nhỏ từng đoạn, thử trên file nhiều GB/HEVC/Safari/Firefox.
 
+## ✂️ Cắt lặng Studio (app/talkcut, chạy trên trình duyệt)
+- [x] Tự cắt khoảng lặng (ngưỡng tự động/thủ công, chừa trước/sau), phụ đề từ .srt/.vtt có từ nhấn, text hook, khung 9:16/16:9/1:1/4:5 nền mờ, chỉnh vùng cắt bằng chuột trên sóng âm, xuất hàng loạt hoặc ghép thành 1, ZIP.
+- [ ] Tự nghe-chép phụ đề (cần mô hình nhận dạng giọng nói chạy trong trình duyệt hoặc API của người dùng), tự cắt "ờ, ừm" và câu nói lặp, tự né mặt/sản phẩm, sticker + hiệu ứng, xem lại chữ trước khi xuất, giữ tông khi đổi tốc độ, ghi thẳng ra đĩa cho video dài, thử Chrome thật/điện thoại.
+
 ## 🎛️ Remix Lab (app/remixlab, chạy trên trình duyệt)
 - [x] Đổi tông độc lập với tốc độ (AudioWorklet tự viết), EQ + bộ lọc DJ + saturation + echo theo nhịp + reverb + 8D + đĩa than + stereo, 10 preset + preset riêng + mã chia sẻ, vòng lặp A–B, phổ + vu-mét, dò BPM, A/B bản gốc, xuất WAV 16/24-bit nhanh hơn thời gian thực.
 - [ ] Xuất MP3/AAC, tách giọng/nhạc cụ bằng AI, xếp chồng nhiều bài (DJ crossfade), tự khớp nhịp 2 bài, thử file dài/Safari/Firefox và nghe thực tế chất lượng dịch tông.
