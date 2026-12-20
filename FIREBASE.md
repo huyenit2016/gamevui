@@ -230,6 +230,10 @@ Bản này dùng cho tất cả game nhiều người (Lô tô online, Uno, Ti�
         ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
       }
     },
+    "adminfiles": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+    },
     "admins": {
       ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
       "$uid": {

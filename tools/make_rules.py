@@ -81,6 +81,9 @@ rules = {"rules": {
   # ---- CMS: cấu hình & thông báo (ai cũng đọc được, chỉ admin / CTV ghi) ----
   "config": {".read": AUTH, "site": {".write": f"{AUTH} && {ADMIN}"}, "announce": {".write": f"{AUTH} && {MOD}"}, "autoclean": {".write": f"{AUTH} && {ADMIN}"}},
 
+  # ---- file riêng tư của quản trị viên (vd. app/hoccntt): chỉ admin đọc/ghi ----
+  "adminfiles": {".read": f"{AUTH} && {ADMIN}", ".write": f"{AUTH} && {ADMIN}"},
+
   # ---- tài khoản & phân quyền ----
   "admins": {".read": f"{AUTH} && {ADMIN}", "$uid": {
     ".read": f"{AUTH} && auth.uid === $uid",

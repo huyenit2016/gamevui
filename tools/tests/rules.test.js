@@ -39,6 +39,11 @@ R('khách đọc danh sách làng', true, 'villages', who.guest);
 W('thả tim +1 (làng người khác)', true, 'villages/stu1/likes', 1, who.guest); W('KHÔNG tự đặt tim = 99', false, 'villages/stu1/likes', 99, who.guest, setAt(T, ['villages', 'stu1', 'likes'], 3));
 W('thả tim tăng đúng 1', true, 'villages/stu1/likes', 4, who.guest, setAt(T, ['villages', 'stu1', 'likes'], 3));
 
+console.log('--- File riêng tư của admin ---');
+W('admin ghi adminfiles/hoccntt', true, 'adminfiles/hoccntt/meta', { n: 1 }, who.adm); R('admin đọc adminfiles', true, 'adminfiles/hoccntt', who.adm);
+R('khách KHÔNG đọc adminfiles', false, 'adminfiles/hoccntt', who.guest); R('học sinh KHÔNG đọc adminfiles', false, 'adminfiles/hoccntt', who.stu); R('CTV KHÔNG đọc adminfiles', false, 'adminfiles/hoccntt', who.col); R('giáo viên KHÔNG đọc adminfiles', false, 'adminfiles/hoccntt', who.tea);
+W('khách KHÔNG ghi adminfiles', false, 'adminfiles/hoccntt/c/0', 'x', who.guest); W('học sinh KHÔNG ghi adminfiles', false, 'adminfiles/hoccntt/c/0', 'x', who.stu); W('CTV KHÔNG ghi adminfiles', false, 'adminfiles/hoccntt/c/0', 'x', who.col);
+
 console.log('--- Bootstrap quản trị ---');
 W('chủ web nhập đúng mã → admin', true, 'admins/stu2', { k: 'S3cretPhrase' }, who.stu2);
 W('nhập mã cho người KHÁC bị chặn', false, 'admins/stu1', { k: 'S3cretPhrase' }, who.stu2);
