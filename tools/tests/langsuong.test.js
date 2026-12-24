@@ -76,7 +76,7 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { c ? pass++ : fail++; console.l
     const any = P.locator('.lsact [data-a]'); if (await any.count()) await any.first().click().catch(() => {});
     return null;
   };
-  if (process.env.QUICK) end = "chiến thắng";
+  if (process.env.QUICK) { console.log(`\n(QUICK: dừng trước khi chơi ván) ${pass} đạt, ${fail} lỗi`); await b.close(); srv.close(); process.exit(fail ? 1 : 0); }
   while (!end && Date.now() - t0 < 240000) { end = (await step(H)) || (await step(G)); await H.waitForTimeout(500); }
   ok('ván kết thúc có phe thắng', !!end && /chiến thắng/.test(end), end);
   ok('đã đi qua các pha Đêm / Bình minh / Hội đồng / Bỏ phiếu', ['Đêm', 'Bình minh', 'Hội đồng', 'Bỏ phiếu'].every(x => [...seenPhases].some(s => s.startsWith(x))), [...seenPhases].join(','));

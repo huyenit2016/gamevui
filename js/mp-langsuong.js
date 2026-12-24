@@ -131,7 +131,7 @@
     return null;
   }
 
-  const U = GV.msUI, face = U.face; // giao diện: js/mp-masoi-ui.js
+  const U = GV.msUI, D3 = GV.ms3d, face = U.face; // giao diện: js/mp-masoi-ui.js
 
   const CSS = `
 .ls{--bg:#0b141b;--pn:#111e27;--pn2:#162630;--ln:#ffffff14;--tx:#e6e8e4;--mu:#98a8ae;--gd:#dfbc7a;--gd2:#9e7944;--te:#88c8b7;--rd:#ec9290;--sf:Georgia,'Times New Roman',serif;
@@ -235,7 +235,7 @@
   const NOTE = ['', '🐺', '✅', '❓']; // ghi chú cá nhân trên thẻ (lưu trên máy)
 
   GV.mp.define({
-    id: 'masoi', name: 'Ma Sói · Lời Nguyền Làng Sương', icon: '🌫️', min: 5, max: 16, opts: OPTS, css: CSS + SH.css + U.CSS, entryTpl: SH.entryTpl, lobbyItem: SH.lobbyItem, roomTpl: SH.roomTpl, roomRender: SH.roomRender, roomCleanup: SH.roomCleanup, chatItem: SH.chatItem,
+    id: 'masoi', name: 'Ma Sói · Lời Nguyền Làng Sương', icon: '🌫️', min: 5, max: 16, opts: OPTS, css: CSS + SH.css + U.CSS + D3.CSS, entryTpl: SH.entryTpl, lobbyItem: SH.lobbyItem, roomTpl: SH.roomTpl, roomRender(el, L) { SH.roomRender(el, L); if (L.status === 'lobby') { if (D3.key) D3.dispose(); } else D3.speak(); }, roomCleanup() { D3.dispose(); SH.roomCleanup(); }, chatItem: SH.chatItem,
     desc: 'Ma Sói online nhiều người theo phong cách truyện: nhận vai, đêm sương, bình minh, hội đồng làng, bỏ phiếu. 6 vai, 5–16 người, thiếu người có bot.',
     init(seats, api) {
       const hs = seats.find(x => x.id === api.host) || {}, now = Date.now(), roles = rolesFor(seats.length, api, (hs.opts || {}).cfg || 'basic'), v = api.rnd(VILLAGES.length), jobs = api.shuffle(JOBS.slice());
@@ -368,20 +368,22 @@
       // đếm phiếu
       const vc = {}; Object.values(p.votes || {}).forEach(t => { if (t) vc[t] = (vc[t] || 0) + 1; });
       const seerMap = Object.fromEntries((me.seer || []).map(x => [x.target, x.wolf]));
+      const tags = {}, cans = [];
       const cards = p.order.map(i => {
         const dd = dead.find(d => d.id === i), isMe = i === c.me, isAlly = (me.allies || []).includes(i), ck = !dd && can(i);
-        const tag = isMe ? 'BẠN' : isAlly ? 'SÓI' : seerMap[i] === true ? '🐺 SÓI' : seerMap[i] === false ? '✓ NGƯỜI' : '';
+        const tag = isMe ? 'BẠN' : isAlly ? 'SÓI' : seerMap[i] === true ? '🐺 SÓI' : seerMap[i] === false ? '✓ NGƯỜI' : ''; tags[i] = dd && dd.role ? ROLES[dd.role].i : tag === 'BẠN' ? '' : tag || (notes[i] ? NOTE[notes[i]] : ''); if (ck) cans.push(i);
         const roleTxt = dd ? `<span class="lsdie">${dd.role ? ROLES[dd.role].i + ' ' + ROLES[dd.role].n : '❔ Giấu vai'} · ${deadHow[dd.how] || ''}</span>` : p.over ? `${ROLES[p.over.roles[i]].i} ${ROLES[p.over.roles[i]].n}` : c.esc((p.jobs || {})[i] || '');
         return `<div class="lsp${dd ? ' isdead' : ''}${ck ? ' can' : ''}${isAlly ? ' ally' : ''} ${sel(i)}" data-pid="${i}">${vc[i] ? `<span class="lsvc">${vc[i]}</span>` : ''}${tag ? `<span class="lstag">${tag}</span>` : ''}${face(i, dd ? 'dead' : '')}${notes[i] ? `<span class="lsnote">${NOTE[notes[i]]}</span>` : ''}<b>${nm(i)}</b><small>${roleTxt}</small></div>`;
       }).join('');
       const TI = { board: 'moon', me: 'user', book: 'layout', stats: 'trend', rules: 'info' }, tabs = [['board', 'Bàn chơi'], ['me', 'Vai của tôi'], ['book', 'Sổ tay'], ['stats', 'Thành tích'], ['rules', 'Luật']].map(([k, t]) => `<button data-tab="${k}" class="${ui.tab === k ? 'on' : ''}"><i>${GV.ic ? GV.ic(TI[k], 22) : ''}</i><span>${t}</span></button>`).join('');
       let body = '';
+      const on3 = D3.enabled();
       if (ui.tab === 'board') {
-        body = `<div class="lsscene${night ? ' night' : ''}"><div class="em">${em}</div><div class="lsn">“${c.esc(nar)}”</div><div class="lsm">${meta}</div></div>
+        body = `${on3 ? `<div class="ls3box"><div class="ls3slot"><div class="ls3nar"><p>${c.esc(nar)}</p><div class="lsm">${meta}</div></div></div>${act ? `<div class="lsact">${act}</div>` : ''}</div>` : ''}<div class="lsscene${night ? ' night' : ''}" ${on3 ? 'hidden' : ''}><div class="em">${em}</div><div class="lsn">“${c.esc(nar)}”</div><div class="lsm">${meta}</div></div>
 ${p.over ? `<div class="lsend ${p.over.winner === 'village' ? 'v' : 'w'}">${p.over.winner === 'village' ? '🔥 Dân làng chiến thắng' : '🐺 Ma Sói chiến thắng'}</div>` : ''}
-${act ? `<div class="lsact">${act}</div>` : ''}
+${act && !on3 ? `<div class="lsact">${act}</div>` : ''}
 ${me.role === 'wolf' && p.phase === 'night' && me.alive ? `<div class="lswc"><div class="lsm">🐺 Thì thầm cùng bầy (chỉ Sói thấy)</div><div class="cl">${(me.wchat || []).map(m => `<div><b>${nm(m.id)}:</b> ${c.esc(m.tx)}</div>`).join('') || '<span class="lsm">Chưa có lời nào.</span>'}</div><input class="lswi" maxlength="120" placeholder="Nhắn cho bầy… (Enter để gửi)"></div>` : ''}
-<div class="lsgr">${cards}</div><div class="lsm" style="margin-top:6px">Giữ lâu/nhấn đúp vào thẻ để ghi chú riêng: 🐺 nghi Sói · ✅ tin tưởng · ❓ chưa rõ (chỉ bạn thấy).</div>`;
+<div class="lsgr">${cards}</div><div class="lsm" style="margin-top:6px">Giữ lâu/nhấn đúp vào thẻ để ghi chú riêng: 🐺 nghi Sói · ✅ tin tưởng · ❓ chưa rõ (chỉ bạn thấy).${on3 || D3.fail ? '' : '<br><button class="on3d" data-on3d>Bật làng 3D</button>'}</div>`;
       } else if (ui.tab === 'me') {
         body = R ? `<div class="lsrole">${U.role(me.role)}<div><h4>${R.n}${me.alive === false ? ' · đã chết' : ''}</h4><p>${R.d}</p><p class="lsm">Phe: ${R.team === 'wolf' ? 'Ma Sói' : 'Dân làng'}</p></div></div>
 ${me.allies && me.allies.length ? `<p>🐺 Đồng bọn: <b>${me.allies.map(nm).join(', ')}</b></p>` : ''}
@@ -399,7 +401,7 @@ ${me.potions ? `<p>🧪 Thuốc còn lại: cứu ${me.potions.heal ? '✔' : '�
         body = `<div class="lsrl">${RLIST.map(k => [k, ROLES[k]]).map(([k, r]) => `<div>${U.role(k)}<div><b>${r.n}</b> <span class="lsm">(${r.team === 'wolf' ? 'phe Sói' : 'phe Dân'})</span><p>${r.d}</p></div></div>`).join('')}</div>
 <p class="lsm">Dân làng thắng khi loại hết Sói. Sói thắng khi số Sói còn sống bằng hoặc nhiều hơn số người còn lại. Người chết lộ vai. Phiếu hoà thì không ai bị treo.</p>`;
       }
-      box.innerHTML = `<div class="ls"><div class="lstop"><div class="lsbrand"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#dfbc7a" stroke-width="1.5" stroke-linecap="round"><circle cx="16" cy="16" r="13"/><path d="M9 12l3 3M23 12l-3 3M11 21c3 2 7 2 10 0M12 8l-2-4M20 8l2-4"/></svg><div><b>MA SÓI</b><small>LỜI NGUYỀN LÀNG SƯƠNG</small></div></div><div class="lssync"><span class="dot"></span> Đồng bộ phòng · ván ${c.round}</div></div>
+      box.innerHTML = `<div class="ls${ui.fs && on3 && ui.tab === 'board' ? ' fs3' : ''}"><div class="lstop"><div class="lsbrand"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#dfbc7a" stroke-width="1.5" stroke-linecap="round"><circle cx="16" cy="16" r="13"/><path d="M9 12l3 3M23 12l-3 3M11 21c3 2 7 2 10 0M12 8l-2-4M20 8l2-4"/></svg><div><b>MA SÓI</b><small>LỜI NGUYỀN LÀNG SƯƠNG</small></div></div><div class="lssync"><span class="dot"></span> Đồng bộ phòng · ván ${c.round}</div></div>
 <div class="lsapp"><div class="lstb">${tabs}</div><div class="lsmain"><div class="lsh"><div><div class="lsk">Một ngôi làng. Hai phe. Vô vàn bí mật.</div><h3>${c.esc(V[0])}</h3><p class="lsq">${c.esc(V[1])}</p></div>
 <div class="lsc"><div><b>${al.length}</b><small>Còn sống</small></div><div class="d"><b>${String(dead.length).padStart(2, '0')}</b><small>Đã chết</small></div></div></div>
 <div class="lsst">${stepper}</div>${body}</div></div></div>`;
@@ -407,11 +409,14 @@ ${me.potions ? `<p>🧪 Thuốc còn lại: cứu ${me.potions.heal ? '✔' : '�
       if (wi) { if (ui.wtext) wi.value = ui.wtext; wi.oninput = () => { ui.wtext = wi.value; }; wi.onkeydown = e => { if (e.key === 'Enter' && wi.value.trim()) { c.send({ t: 'wchat', text: wi.value.trim() }); ui.wtext = ''; wi.value = ''; } }; if (ui.wfocus) { wi.focus(); } wi.onfocus = () => { ui.wfocus = 1; }; wi.onblur = () => { ui.wfocus = 0; }; }
       const setNote = id => { const n = GV.store.get('ls_notes_' + c.code + '_' + c.round, {}); n[id] = ((n[id] || 0) + 1) % NOTE.length; GV.store.set('ls_notes_' + c.code + '_' + c.round, n); this_render(); };
       const this_render = () => { const def = GV.mp.defs.masoi; def.render(box, c); };
+      D3.sync(on3 ? box.querySelector('.ls3slot') : null, c, p, me, { can: cans, tags, redraw: this_render, onPick: id => { const k = box.querySelector(`.lsp[data-pid="${id}"]`); if (k) k.click(); } });
+      const dn = (p.news || []).length; D3.voice.say([c.code, c.round, p.day, p.phase, p.step, p.over ? 1 : 0].join(), p.over ? p.over.winner : p.phase === 'night' ? (p.step === 'wolves' ? 'wolves' : 'night') : p.phase === 'dawn' && dn ? 'death' : p.phase, (p.phase === 'night' && p.step === 'guard' ? `Đêm thứ ${p.day}. ` : '') + nar);
       let pressT = null, longFired = false;
       box.onpointerdown = e => { const pc = e.target.closest('.lsp'); if (!pc) return; longFired = false; clearTimeout(pressT); pressT = setTimeout(() => { longFired = true; setNote(pc.dataset.pid); }, 550); };
       box.onpointerup = box.onpointerleave = () => clearTimeout(pressT);
       box.ondblclick = e => { const pc = e.target.closest('.lsp'); if (pc) setNote(pc.dataset.pid); };
       box.onclick = e => {
+        if (e.target.closest('[data-on3d]')) { D3.setOn(true); return this_render(); }
         const tb = e.target.closest('[data-tab]'); if (tb) { ui.tab = tb.dataset.tab; return this_render(); }
         const a = e.target.closest('[data-a]'), pc = e.target.closest('.lsp.can');
         if (pc && !longFired && me.act) {
@@ -448,7 +453,7 @@ body.mpvip .stage{padding:0!important;border:0!important;background:none!importa
       let inRoom = false; U.onRoom = () => { if (!inRoom) { inRoom = true; close(); } };
       const rulesH = () => `<h2>Hướng dẫn</h2><p>Mỗi đêm Ma Sói chọn một người để cắn, các vai đặc biệt lần lượt hành động. Ban ngày cả làng thảo luận ở Chat hoặc voice rồi bỏ phiếu treo cổ một người.</p><p class="mu">Dân làng thắng khi loại hết Sói. Sói thắng khi số Sói còn sống bằng hoặc nhiều hơn số người còn lại. Phiếu hoà thì không ai bị treo.</p><h3>Các vai</h3>` + RLIST.map(k => `<div class="rr">${U.role(k)}<div><b>${ROLES[k].n}</b> <span class="mu">(${ROLES[k].team === 'wolf' ? 'phe Sói' : 'phe Dân'})</span><p>${esc(ROLES[k].d)}</p></div></div>`).join('');
       const setH = () => { const st = Object.assign(freshSt(), GV.store.get('ls_stats', {})), pc = st.played ? Math.round(st.won / st.played * 100) : 0;
-        return `<h2>Cài đặt</h2><label>Tên hiển thị (dùng khi vào phòng lần sau)<input type="text" class="snm" maxlength="16" value="${esc(GV.store.get('lo_name', ''))}"></label><label>Hiệu ứng sương mù trôi<input type="checkbox" class="sfog" ${GV.store.get('ls_nofog', 0) ? '' : 'checked'}></label>${Q('.mset') && !Q('.lobby').hidden ? '<button class="gob">Mở cài đặt phòng</button>' : ''}
+        return `<h2>Cài đặt</h2><label>Tên hiển thị (dùng khi vào phòng lần sau)<input type="text" class="snm" maxlength="16" value="${esc(GV.store.get('lo_name', ''))}"></label><label>Hiệu ứng sương mù trôi<input type="checkbox" class="sfog" ${GV.store.get('ls_nofog', 0) ? '' : 'checked'}></label><label>Làng 3D khi đang chơi<input type="checkbox" class="s3d" ${D3.enabled() ? 'checked' : ''} ${D3.fail ? 'disabled' : ''}></label><label>Chất lượng 3D (áp dụng từ ván sau)<select class="sq3">${[['', 'Tự động'], ['low', 'Thấp (nhẹ máy)'], ['high', 'Cao']].map(o => `<option value="${o[0]}" ${GV.store.get('ls_q3', '') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label><label>Giọng quản trò đọc lời dẫn<input type="checkbox" class="snar" ${D3.voice.on ? 'checked' : ''}></label>${D3.voice.vi() ? '' : '<p class="mu">Máy này chưa có giọng đọc tiếng Việt, quản trò sẽ im lặng. Cài thêm giọng tiếng Việt trong cài đặt hệ điều hành để nghe.</p>'}${Q('.mset') && !Q('.lobby').hidden ? '<button class="gob">Mở cài đặt phòng</button>' : ''}
 <h3>Thống kê của bạn</h3><p>Đã chơi <b>${st.played}</b> ván · thắng <b>${st.won}</b> (${pc}%) · chuỗi thắng tốt nhất <b>${st.bestStreak}</b></p><p class="mu">Phe Dân thắng ${st.villageWins} · phe Sói thắng ${st.wolfWins}. Dữ liệu chỉ lưu trên máy này.</p><h3>Thành tích (${st.unlocked.length}/${ACH.length})</h3>` + ACH.map(a => `<div style="padding:6px 0;opacity:${st.unlocked.includes(a[0]) ? 1 : .5}">${a[1]} <b>${esc(a[2])}</b> – ${esc(a[3])}</div>`).join(''); };
       // Tạo / Tham gia phòng: về trang đầu (hỏi trước nếu đang ở trong phòng) rồi đưa con trỏ vào đúng ô
       const toEntry = k => {
@@ -459,10 +464,10 @@ body.mpvip .stage{padding:0!important;border:0!important;background:none!importa
         if (k === 'exit') { location.hash = '#/'; return; } if (!k) return close(); if (k === 'new' || k === 'join') return toEntry(k);
         mark(k); pb.innerHTML = k === 'rules' ? rulesH() : setH(); panel.classList.add('on'); panel.scrollTop = 0; });
       root.querySelector('.x').onclick = close;
-      pb.addEventListener('input', e => { if (e.target.matches('.snm')) { const v = e.target.value.trim(); if (v) { GV.store.set('lo_name', v); if (Q('.nm')) Q('.nm').value = v; } } if (e.target.matches('.sfog')) { GV.store.set('ls_nofog', e.target.checked ? 0 : 1); document.body.classList.toggle('msnofog', !e.target.checked); } });
+      pb.addEventListener('input', e => { if (e.target.matches('.snm')) { const v = e.target.value.trim(); if (v) { GV.store.set('lo_name', v); if (Q('.nm')) Q('.nm').value = v; } } if (e.target.matches('.s3d')) { D3.setOn(e.target.checked); if (Q('.ls')) D3.redraw && D3.redraw(); } if (e.target.matches('.snar')) GV.store.set('ls_nar', e.target.checked ? 1 : 0); if (e.target.matches('.sq3')) GV.store.set('ls_q3', e.target.value); if (e.target.matches('.sfog')) { GV.store.set('ls_nofog', e.target.checked ? 0 : 1); document.body.classList.toggle('msnofog', !e.target.checked); } });
       pb.addEventListener('click', e => { if (e.target.matches('.gob')) { close(); if (Q('.mset')) Q('.mset').hidden = false; } });
       const off = orig(host);
-      return () => { document.body.classList.remove('mpvip', 'msnofog'); U.onRoom = null; if (typeof off === 'function') off(); };
+      return () => { document.body.classList.remove('mpvip', 'msnofog'); U.onRoom = null; D3.dispose(); if (typeof off === 'function') off(); };
     };
   })();
   GV.lsT = { ROLES, rolesFor, VILLAGES, face, parseCfg, autoCfg, cfgError, VC: GV.mpShell.VC };

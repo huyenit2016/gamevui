@@ -101,6 +101,13 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 ## Ma Sói · Lời Nguyền Làng Sương (online)
 - [x] 5–16 người + bot, 6 vai, đủ pha đêm/bình minh/hội đồng/bỏ phiếu/thợ săn, Sói thì thầm, ghi chú nghi ngờ
 - [x] Giao diện phòng chờ theo ảnh thiết kế chủ gửi (12/2026)
+### Phiên bản 2 (mục tiêu chủ đề xuất 12/2026)
+- [x] Nhân vật 3D có hoạt ảnh riêng, máy quay tự do quanh làng, nhà cổ/đình/nghĩa địa/rừng tre/mưa, ngày đêm, âm thanh môi trường
+- [x] Sói có kênh thì thầm riêng ban đêm (chữ) · thống kê + 8 ván gần nhất lưu trên máy
+- [ ] Giọng quản trò AI có cảm xúc (hiện dùng giọng tiếng Việt có sẵn trên máy; cần dịch vụ giọng nói + khoá API hoặc máy chủ VieNeu)
+- [ ] Voice riêng cho bầy Sói ban đêm
+- [ ] Tài khoản + lịch sử trên mạng + bảng xếp hạng (cần thêm Rules Firebase; điểm phải do máy chủ chấm mới chống gian lận)
+- [ ] Máy chủ WebSocket riêng làm quản trò (cần thuê máy chủ; hiện máy của chủ phòng giữ vai trò này nên biết hết vai nếu cố tình xem dữ liệu)
 - [ ] Chưa thử với Firebase thật / nhiều điện thoại thật
 - [ ] Có thể thêm: âm thanh, bot biết "nói" trong chat, chế độ luyện một mình
 
