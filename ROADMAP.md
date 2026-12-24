@@ -100,6 +100,7 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 
 ## Ma Sói · Lời Nguyền Làng Sương (online)
 - [x] 5–16 người + bot, 6 vai, đủ pha đêm/bình minh/hội đồng/bỏ phiếu/thợ săn, Sói thì thầm, ghi chú nghi ngờ
+- [x] Giao diện phòng chờ theo ảnh thiết kế chủ gửi (12/2026)
 - [ ] Chưa thử với Firebase thật / nhiều điện thoại thật
 - [ ] Có thể thêm: âm thanh, bot biết "nói" trong chat, chế độ luyện một mình
 

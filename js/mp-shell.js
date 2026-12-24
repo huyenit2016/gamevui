@@ -192,6 +192,7 @@
 
 
     function roomTpl({ code, opts }) {
+      if (T.roomTpl) return T.roomTpl({ code, opts }, T);
       return `<div class="mp lsroom" style="${T.vars}"><div class="lsr-main">
   <div class="lsr-box lsr-head"><h2>Phòng #<span class="code">${code}</span></h2><span class="lsr-cd">Mã phòng: <b>${code}</b><button class="lsr-ib lsr-copy" title="Sao chép mã phòng" style="width:28px;height:28px">⧉</button></span><span class="lsr-sp"></span>
   <span class="lsr-pl">👥 <span class="lsr-cnt"></span></span><span class="lsr-st">● Đang chờ</span><button class="lsr-ib share" title="Chia sẻ link mời">🔗</button><button class="lsr-ib lsr-gear" title="${T.cfg ? 'Cấu hình vai' : 'Thiết lập ván'}">⚙</button><button class="lsr-ib rd leave" title="Rời phòng">⎋</button></div>
@@ -209,7 +210,7 @@
   <div class="lsr-pane hst" data-sp="hist" hidden><div class="hl hint">Chưa có ván nào.</div><div class="row hostclr" hidden style="margin-top:6px"><button class="btn ghost clh" style="padding:5px 12px">🗑 Xoá lịch sử</button></div></div>
   <div class="lsr-pane" data-sp="roles" hidden><div class="lsr-rl">${T.guide.map(([i, b, p]) => `<div><i>${i}</i><div><b>${b}</b><p>${p}</p></div></div>`).join('')}</div></div></div></div></div>`;
     }
-    let bound = null;
+    let bound = null; const fc = T.face || face; // game có thể thay chân dung, thẻ người chơi, mẫu phòng (T.face/card/empty/roomTpl/after/onClick/onStart)
     function roomRender(el, L) {
       const $ = q => el.querySelector(q), st = L.status, sl = L.seats, n = sl.length, lobby = st === 'lobby';
       const err = T.cfg ? T.cfg.err(L) : '', MIN = T.min, MAX = T.max;
@@ -220,9 +221,10 @@
       $('.lsr-md').textContent = T.cfg ? T.cfg.mode(L) : T.mode;
       $('.lsr-scene').hidden = !lobby;
       $('.lsr-sub').textContent = n < MIN ? `Cần ít nhất ${MIN} người (đang có ${n}). Mời thêm bạn${T.bots ? ' hoặc thêm bot' : ''}.` : rc === n ? 'Tất cả đã sẵn sàng. Chủ phòng có thể bắt đầu trò chơi.' : `Đang chờ ${n - rc} người sẵn sàng…`;
-      const faceOf = s => s.bot ? face('bot' + s.name) : face(s.id);
-      const cards = sl.map(s => `<div class="lsr-pp"><div class="lsr-av${s.id === L.host ? ' h' : ''}">${faceOf(s)}<span class="dot${s.online ? '' : ' off'}"></span>${ready(s) && s.id !== L.host ? '<span class="ok">✓</span>' : ''}</div><b>${s.id === L.host ? '👑 ' : s.bot ? '🤖 ' : ''}${L.esc(s.name)}${s.id === L.me ? ' (bạn)' : ''}</b><small class="${s.id === L.host ? 'h' : !s.online ? 'off' : ready(s) ? 'y' : ''}">${!s.online ? 'Mất kết nối' : s.id === L.host ? 'Chủ phòng' : s.bot ? 'Bot' : ready(s) ? 'Sẵn sàng!' : 'Chưa sẵn sàng'}</small>${(L.R.players[s.id] || {}).vc ? `<small class="vcb${(L.R.players[s.id] || {}).sp ? ' sp' : ''}">🎙</small>` : ''}</div>`);
-      const empty = Math.max(0, Math.min(MAX, 8) - n); for (let i = 0; i < empty; i++) cards.push('<div class="lsr-pp empty"><div class="lsr-av"><span>+</span></div><b style="opacity:.5">Trống</b><small>Mời bạn</small></div>');
+      if (T.seat) T.seat(sl.map(s => s.id));
+      const faceOf = s => T.face ? fc(s.id) : s.bot ? face('bot' + s.name) : face(s.id);
+      const cards = sl.map(s => T.card ? T.card(s, { L, ready: ready(s) }) : `<div class="lsr-pp"><div class="lsr-av${s.id === L.host ? ' h' : ''}">${faceOf(s)}<span class="dot${s.online ? '' : ' off'}"></span>${ready(s) && s.id !== L.host ? '<span class="ok">✓</span>' : ''}</div><b>${s.id === L.host ? '👑 ' : s.bot ? '🤖 ' : ''}${L.esc(s.name)}${s.id === L.me ? ' (bạn)' : ''}</b><small class="${s.id === L.host ? 'h' : !s.online ? 'off' : ready(s) ? 'y' : ''}">${!s.online ? 'Mất kết nối' : s.id === L.host ? 'Chủ phòng' : s.bot ? 'Bot' : ready(s) ? 'Sẵn sàng!' : 'Chưa sẵn sàng'}</small>${(L.R.players[s.id] || {}).vc ? `<small class="vcb${(L.R.players[s.id] || {}).sp ? ' sp' : ''}">🎙</small>` : ''}</div>`);
+      const empty = Math.max(0, Math.min(MAX, 8) - n); for (let i = 0; i < empty; i++) cards.push(T.empty ? T.empty(L) : '<div class="lsr-pp empty"><div class="lsr-av"><span>+</span></div><b style="opacity:.5">Trống</b><small>Mời bạn</small></div>');
       $('.lsr-ppl').innerHTML = cards.join('');
       if (T.cfg) T.cfg.render(el, L, $);
       $('.lsr-warn').textContent = err || '';
@@ -234,19 +236,21 @@
       $('.lsr-rb .avs').innerHTML = sl.map(s => `<span class="${ready(s) ? 'y' : 'no'}" title="${L.esc(s.name)}">${faceOf(s)}</span>`).join('');
       $('.lsr-rb .all').textContent = n && rc === n ? '✓ Tất cả đã sẵn sàng!' : `Còn ${n - rc} người chưa sẵn sàng`;
       const meSeat = sl.find(s => s.id === L.me);
-      $('.lsr-me').innerHTML = `${face(L.me)}<div><b>${L.esc(meSeat ? meSeat.name : '')}</b>${L.isHost ? ' 👑' : ''}<small>${L.isHost ? 'Chủ phòng' : 'Người chơi'}</small></div>`;
+      $('.lsr-me').innerHTML = `${fc(L.me)}<div><b>${L.esc(meSeat ? meSeat.name : '')}</b>${L.isHost ? ' 👑' : ''}<small>${L.isHost ? 'Chủ phòng' : 'Người chơi'}</small></div>`;
       events(L, T.logEvents); vcSync(L, T.voiceLock);
       const vp = sl.filter(s => (L.R.players[s.id] || {}).vc);
       $('.lsr-vc .vst').textContent = VC.on ? (VC.forced ? '🌙 mic bị khoá' : VC.muted ? 'mic đang tắt' : 'đang nói được') : `${vp.length} người đang trong voice`;
-      $('.lsr-vc .vl').innerHTML = vp.map(s => `<span class="${(L.R.players[s.id] || {}).sp ? 'sp' : ''}" title="${L.esc(s.name)}">${face(s.id)}<em>${L.esc(s.name)}</em></span>`).join('') || '<span class="vnote">Chưa ai bật voice.</span>';
+      $('.lsr-vc .vl').innerHTML = vp.map(s => `<span class="${(L.R.players[s.id] || {}).sp ? 'sp' : ''}" title="${L.esc(s.name)}">${fc(s.id)}<em>${L.esc(s.name)}</em></span>`).join('') || '<span class="vnote">Chưa ai bật voice.</span>';
       $('.lsr-vc .vjoin').textContent = VC.on ? '📴 Rời voice' : '🎧 Tham gia voice'; $('.lsr-vc .vmute').hidden = !VC.on; $('.lsr-vc .vmute').textContent = VC.muted ? '🔇 Bật mic' : '🎙 Tắt mic'; $('.lsr-vc .vmute').disabled = VC.forced;
       const pb = L.pub || {}; $('.lsr-ctl').hidden = !(L.isHost && L.status === 'playing' && !pb.over);
       if (!$('.lsr-ctl').hidden) $('.lsr-ctl .cinfo').innerHTML = T.ctl ? T.ctl(pb, L) : 'Ván đang diễn ra. Máy của bạn đang làm máy chủ: giữ trang này mở để mọi người chơi tiếp.';
+      if (T.after) T.after(el, L, $);
       if (bound === el) return; bound = el;
       const copy = async (t, b) => { try { await navigator.clipboard.writeText(t); L.toast('Đã sao chép ✓'); } catch (e) { prompt('Sao chép:', t); } };
       const cur = () => roomRender.L;
       el.addEventListener('click', e => {
         const L2 = cur(), t = e.target.closest('button'); if (!t) return;
+        if (T.onClick && T.onClick(t, L2, el, copy)) return;
         if (t.classList.contains('lsr-copy')) return copy(L2.code);
         if (t.classList.contains('lsr-copy2')) return copy(L2.inviteUrl);
         if (t.classList.contains('lsr-out')) return el.querySelector('.leave').click();
@@ -261,7 +265,7 @@
         if (t.classList.contains('lsr-go') && L2.isHost) {
           const sl2 = L2.seats, notR = sl2.filter(s => !(s.bot || s.id === L2.host || s.ready));
           if (notR.length && !confirm(`Còn ${notR.length} người chưa sẵn sàng (${notR.map(s => s.name).join(', ')}). Vẫn bắt đầu?`)) return;
-          L2.start();
+          if (T.onStart) T.onStart(L2); L2.start();
         }
       });
     }
@@ -270,7 +274,7 @@
 
 
 
-    return { css: RCSS + ECSS, entryTpl, lobbyItem, roomTpl, roomRender: roomRenderWrap, roomCleanup, chatItem };
+    return { css: RCSS + ECSS, entryTpl, lobbyItem, roomTpl, roomRender: roomRenderWrap, roomCleanup, chatItem: T.chatItem || chatItem };
   }
   const VILLAGE = `<svg class="lsr-bg" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="lsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a2b"/><stop offset="1" stop-color="#1b2c3a"/></linearGradient><radialGradient id="lsmo"><stop offset="0" stop-color="#f4f1e2"/><stop offset=".6" stop-color="#d9d6c4"/><stop offset="1" stop-color="#d9d6c400"/></radialGradient></defs>
 <rect width="800" height="300" fill="url(#lsk)"/><circle cx="660" cy="60" r="46" fill="url(#lsmo)" opacity=".35"/><circle cx="660" cy="60" r="24" fill="#ecead8"/>

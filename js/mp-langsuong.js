@@ -32,15 +32,16 @@
     const sp = SPECIAL.reduce((t, k) => t + o[k], 0);
     if (o.wolf < 1 || sp > n || o.wolf * 2 >= n) return null; o.villager = n - sp; return o;
   }
+  const basicCfg = n => Object.assign(autoCfg(n), { witch: 0, hunter: 0 }); // chế độ "Ma Sói cơ bản": Sói, Dân, Tiên tri, Bảo vệ
   function cfgError(raw, n) {
-    if (!raw || raw === 'auto') return '';
+    if (!raw || raw === 'auto' || raw === 'basic') return '';
     const c = parseCfg(raw, n); if (c) return '';
     let o = {}; try { o = JSON.parse(raw); } catch (e) {}
     const w = +o.wolf || 0, sp = SPECIAL.reduce((t, k) => t + (+o[k] || 0), 0);
     return w < 1 ? 'Cần ít nhất 1 Ma Sói.' : w * 2 >= n ? 'Số Ma Sói phải ít hơn một nửa số người.' : sp > n ? 'Số vai đặc biệt nhiều hơn số người.' : 'Cấu hình chưa hợp lệ.';
   }
   function rolesFor(n, api, raw) {
-    const c = (raw && raw !== 'auto' && parseCfg(raw, n)) || Object.assign(autoCfg(n), {}), r = [];
+    const c = raw === 'basic' ? basicCfg(n) : (raw && raw !== 'auto' && parseCfg(raw, n)) || autoCfg(n), r = [];
     SPECIAL.forEach(k => { for (let i = 0; i < c[k]; i++) r.push(k); });
     while (r.length < n) r.push('villager'); return api.shuffle(r.slice(0, n));
   }
@@ -130,7 +131,7 @@
     return null;
   }
 
-  const face = GV.mpShell.face;
+  const U = GV.msUI, face = U.face; // giao diện: js/mp-masoi-ui.js
 
   const CSS = `
 .ls{--bg:#0b141b;--pn:#111e27;--pn2:#162630;--ln:#ffffff14;--tx:#e6e8e4;--mu:#98a8ae;--gd:#dfbc7a;--gd2:#9e7944;--te:#88c8b7;--rd:#ec9290;--sf:Georgia,'Times New Roman',serif;
@@ -181,30 +182,35 @@
 
   /* ---------- trang đầu + phòng chờ: dùng khung chung GV.mpShell ---------- */
   const RLIST = ['wolf', 'villager', 'seer', 'guard', 'witch', 'hunter'];
-  const cfgOf = L => { const n = Math.max(L.seats.length, 5), raw = L.hostOpts.cfg || 'auto', auto = raw === 'auto';
-    const c = auto ? autoCfg(n) : (parseCfg(raw, n) || (() => { try { return JSON.parse(raw); } catch (e) { return autoCfg(n); } })());
+  const cfgOf = L => { const n = Math.max(L.seats.length, 5), raw = L.hostOpts.cfg || 'basic', auto = raw === 'auto' || raw === 'basic';
+    const c = raw === 'basic' ? basicCfg(n) : auto ? autoCfg(n) : (parseCfg(raw, n) || (() => { try { return JSON.parse(raw); } catch (e) { return autoCfg(n); } })());
     return { n, raw, auto, c, vill: Math.max(0, n - SPECIAL.reduce((t, k) => t + (+c[k] || 0), 0)) }; };
+  const OPTS = [{ k: 'reveal', label: 'Lộ vai người chết:', values: ['Có', 'Không'], def: 'Có' }, { k: 'norep', label: 'Bảo vệ không chọn 1 người 2 đêm liền:', values: ['Có', 'Không'], def: 'Có' }, { k: 'selfsave', label: 'Phù thủy được tự cứu mình:', values: ['Có', 'Không'], def: 'Có' }];
   const SH = GV.mpShell.make({
-    opts: [{ k: 'reveal', label: 'Lộ vai người chết:', values: ['Có', 'Không'], def: 'Có' }, { k: 'norep', label: 'Bảo vệ không chọn 1 người 2 đêm liền:', values: ['Có', 'Không'], def: 'Có' }, { k: 'selfsave', label: 'Phù thủy được tự cứu mình:', values: ['Có', 'Không'], def: 'Có' }],
-    min: 5, max: 16, fire: true, skip: true, logEvents: true, scene: GV.mpShell.scenes.village, mascot: GV.mpShell.mascots.wolf,
+    opts: OPTS,
+    min: 5, max: 16, skip: true, logEvents: true, scene: '<div class="msbg"></div>',
+    seat: U.seat, face: U.face, card: U.card, empty: U.empty, roomTpl: U.roomTpl, chatItem: U.chatItem, after: U.after, onClick: U.click, onStart: U.started,
+    colors: { s0: '#030914', s1: '#071225', s2: '#0a1830', sa: '#efc05c', sa2: '#a8762c', sa3: '#f6d78f', sb: '#8fb6ff', sb2: '#0d1d38', sb3: '#29436d' },
     waitTitle: 'Làng Sương đang chờ…', kicker: 'Một ngôi làng · Hai phe · Vô vàn bí mật', h1: 'Đêm xuống.<br>Ai còn là người?', em: 'Lời Nguyền Làng Sương',
     lead: 'Giữa những gương mặt quen là một lời nói dối. Tụ họp bạn bè, nhận vai bí mật, trò chuyện bằng giọng nói qua từng đêm sương – và tìm ra Ma Sói trước khi quá muộn.',
     feats: ['👥 5–16 người online', '🎭 6 vai bí mật', '🎙 Voice chat trong phòng', '🤖 Thiếu người có bot'], formTitle: 'Thắp đèn, mở phòng', roomPh: 'Ví dụ: Làng Sương tối thứ 7', cta: '▶ Bước vào màn đêm',
     steps: [['🏕️', 'Tụ họp', 'Chủ phòng tạo phòng, gửi mã hoặc link mời. Mọi người bấm sẵn sàng.'], ['📜', 'Nhận vai', 'Máy chủ chia vai ngẫu nhiên, bí mật – chỉ bạn biết mình là ai.'], ['🌙', 'Màn đêm', 'Sói chọn con mồi, Tiên tri soi, Bảo vệ che chở, Phù thủy dùng thuốc.'], ['⚖️', 'Hội đồng', 'Ban ngày tranh luận, bỏ phiếu treo cổ kẻ đáng ngờ nhất.']],
     cfgTitle: 'Danh sách vai <span style="font-weight:400;color:#98a8ae">(ẩn với người chơi)</span>', cfgNote: 'Vai sẽ được chia ngẫu nhiên và bí mật khi bắt đầu. Người chơi không xem được vai của nhau.',
-    voiceNote: 'Ban đêm mic tự tắt; người đã chết chỉ được nghe.', guideTab: 'Vai trò', guide: RLIST.map(k => [ROLES[k].i, ROLES[k].n, ROLES[k].d]),
+    voiceNote: 'Ban đêm mic tự tắt; người đã chết chỉ được nghe.', guideTab: 'Vai trò', guide: RLIST.map(k => [U.role(k), ROLES[k].n, ROLES[k].d]),
     voiceLock: L => { const pub = L.pub || {}; return L.status === 'playing' && !pub.over && (pub.phase === 'night' || (pub.alive && pub.alive[L.me] === false)); },
     ctl: pb => { const ph = { role: 'Nhận vai', night: 'Đêm ' + pb.day + (pb.step ? ' · ' + ({ guard: 'Bảo vệ', wolves: 'Ma Sói', seer: 'Tiên tri', witch: 'Phù thủy' })[pb.step] : ''), dawn: 'Bình minh', day: 'Hội đồng', vote: 'Bỏ phiếu', verdict: 'Phán quyết', hunter: 'Thợ săn' }[pb.phase] || ''; return `Pha hiện tại: <b>${ph}</b> · còn sống ${Object.values(pb.alive || {}).filter(Boolean).length}/${(pb.order || []).length}`; },
     cfg: {
-      err: L => cfgError(L.hostOpts.cfg || 'auto', Math.max(L.seats.length, 5)),
-      mode: L => (L.hostOpts.cfg || 'auto') === 'auto' ? 'Tự động theo số người' : 'Tuỳ chỉnh vai',
+      err: L => cfgError(L.hostOpts.cfg || 'basic', Math.max(L.seats.length, 5)),
+      mode: L => ({ basic: 'Ma Sói cơ bản', auto: 'Đủ vai' })[L.hostOpts.cfg || 'basic'] || 'Tuỳ chỉnh vai',
       render(el, L, $) {
-        const { auto, c, vill } = cfgOf(L), edit = L.isHost && !auto, mx = { wolf: 6, seer: 1, guard: 1, witch: 1, hunter: 1 };
-        $('.lsr-mode').innerHTML = `<button data-m="auto" class="${auto ? 'on' : ''}" ${L.isHost ? '' : 'disabled'}>Tự động</button><button data-m="custom" class="${auto ? '' : 'on'}" ${L.isHost ? '' : 'disabled'}>Tuỳ chỉnh</button>`;
-        $('.lsr-roles').innerHTML = RLIST.map(k => { const v = k === 'villager' ? vill : +c[k] || 0; return `<div class="lsr-rc"><i>${ROLES[k].i}</i><small>${ROLES[k].n}</small><div class="n">${edit && k !== 'villager' ? `<button data-r="${k}" data-d="-1" ${v <= (k === 'wolf' ? 1 : 0) ? 'disabled' : ''}>−</button>` : ''}<span>${v}</span>${edit && k !== 'villager' ? `<button data-r="${k}" data-d="1" ${v >= mx[k] ? 'disabled' : ''}>+</button>` : ''}</div></div>`; }).join('');
+        const { raw, auto, c, vill } = cfgOf(L), edit = L.isHost && !auto, mx = { wolf: 6, seer: 1, guard: 1, witch: 1, hunter: 1 };
+        $('.lsr-mode').innerHTML = `<button data-m="basic" class="${raw === 'basic' ? 'on' : ''}" ${L.isHost ? '' : 'disabled'}>Cơ bản (4 vai)</button><button data-m="auto" class="${raw === 'auto' ? 'on' : ''}" ${L.isHost ? '' : 'disabled'}>Đủ vai</button><button data-m="custom" class="${auto ? '' : 'on'}" ${L.isHost ? '' : 'disabled'}>Tuỳ chỉnh</button>`;
+        $('.lsr-roles').innerHTML = RLIST.map(k => { const v = k === 'villager' ? vill : +c[k] || 0; return `<div class="lsr-rc">${U.role(k)}<small>${ROLES[k].n}</small><div class="n">${edit && k !== 'villager' ? `<button data-r="${k}" data-d="-1" ${v <= (k === 'wolf' ? 1 : 0) ? 'disabled' : ''}>−</button>` : ''}<span>${v}</span>${edit && k !== 'villager' ? `<button data-r="${k}" data-d="1" ${v >= mx[k] ? 'disabled' : ''}>+</button>` : ''}</div></div>`; }).join('');
+        const on = RLIST.map(k => [k, k === 'villager' ? vill : +c[k] || 0]).filter(x => x[1] > 0), box = $('.mroles');
+        box.className = 'mroles' + (on.length > 4 ? ' m' : ''); box.innerHTML = on.map(([k, v]) => `<div>${U.role(k)}<span>${({ villager: 'Dân Làng', seer: 'Tiên Tri', guard: 'Bảo Vệ', witch: 'Phù Thủy', hunter: 'Thợ Săn' })[k] || ROLES[k].n}</span><b>${v}</b></div>`).join('');
       },
       click(t, L) {
-        if (t.dataset.m && L.isHost) { L.setOpt('cfg', t.dataset.m === 'auto' ? 'auto' : JSON.stringify(autoCfg(Math.max(L.seats.length, 5)))); return true; }
+        if (t.dataset.m && L.isHost) { L.setOpt('cfg', t.dataset.m !== 'custom' ? t.dataset.m : JSON.stringify(autoCfg(Math.max(L.seats.length, 5)))); return true; }
         if (t.dataset.r && L.isHost) { let c = {}; try { c = JSON.parse(L.hostOpts.cfg); } catch (er) { c = autoCfg(Math.max(L.seats.length, 5)); } c[t.dataset.r] = Math.max(0, (+c[t.dataset.r] || 0) + +t.dataset.d); L.setOpt('cfg', JSON.stringify(c)); return true; }
         return false;
       }
@@ -229,10 +235,10 @@
   const NOTE = ['', '🐺', '✅', '❓']; // ghi chú cá nhân trên thẻ (lưu trên máy)
 
   GV.mp.define({
-    id: 'masoi', name: 'Ma Sói · Lời Nguyền Làng Sương', icon: '🌫️', min: 5, max: 16, css: CSS + SH.css, entryTpl: SH.entryTpl, lobbyItem: SH.lobbyItem, roomTpl: SH.roomTpl, roomRender: SH.roomRender, roomCleanup: SH.roomCleanup, chatItem: SH.chatItem,
+    id: 'masoi', name: 'Ma Sói · Lời Nguyền Làng Sương', icon: '🌫️', min: 5, max: 16, opts: OPTS, css: CSS + SH.css + U.CSS, entryTpl: SH.entryTpl, lobbyItem: SH.lobbyItem, roomTpl: SH.roomTpl, roomRender: SH.roomRender, roomCleanup: SH.roomCleanup, chatItem: SH.chatItem,
     desc: 'Ma Sói online nhiều người theo phong cách truyện: nhận vai, đêm sương, bình minh, hội đồng làng, bỏ phiếu. 6 vai, 5–16 người, thiếu người có bot.',
     init(seats, api) {
-      const hs = seats.find(x => x.id === api.host) || {}, now = Date.now(), roles = rolesFor(seats.length, api, (hs.opts || {}).cfg), v = api.rnd(VILLAGES.length), jobs = api.shuffle(JOBS.slice());
+      const hs = seats.find(x => x.id === api.host) || {}, now = Date.now(), roles = rolesFor(seats.length, api, (hs.opts || {}).cfg || 'basic'), v = api.rnd(VILLAGES.length), jobs = api.shuffle(JOBS.slice());
       const S = { order: seats.map(s => s.id), names: Object.fromEntries(seats.map(s => [s.id, s.name])), jobs: {}, roles: {}, alive: {}, dead: [], day: 1, log: [], over: null,
         phase: 'role', step: null, deadline: now + T.role, seen: {}, acted: {}, wolfVotes: {}, victim: null, saved: false, poisoned: null, guardPick: null,
         witch: { heal: 1, poison: 1 }, rules: { reveal: (hs.opts || {}).reveal !== 'Không', norep: (hs.opts || {}).norep !== 'Không', selfsave: (hs.opts || {}).selfsave !== 'Không' }, lastGuard: null, seerLog: {}, votes: {}, voted: {}, ready: {}, hunter: null, news: [], verdict: null, village: v, wchat: [] };
@@ -328,7 +334,7 @@
       const p = c.pub, me = c.priv || {}, ui = c.ui, al = p.order.filter(i => (p.alive || {})[i]), dead = p.dead || [], V = VILLAGES[p.village || 0];
       const nm = i => c.esc((p.names || {})[i] || c.names[i] || '?'), R = me.role ? ROLES[me.role] : null;
       ui.tab = ui.tab || 'board'; if (ui.lastAct !== me.act) { ui.sel = null; ui.lastAct = me.act; }
-      recordGame(c, p, me);
+      recordGame(c, p, me); U.seat(p.order);
       const notes = GV.store.get('ls_notes_' + c.code + '_' + c.round, {});
       const dl = p.deadline ? ` · <span class="lstime" data-dl="${p.deadline}"></span>` : '';
       const stepIdx = { role: 0, night: 1, dawn: 2, hunter: 2, day: 3, vote: 4, verdict: 4, end: 4 }[p.phase];
@@ -348,7 +354,7 @@
       let act = '', can = () => false;
       const sel = id => `${ui.sel === id ? 'sel' : ''}`;
       switch (me.act) {
-        case 'seen': act = `<b>Bạn là ${R.i} ${R.n}</b><p style="margin:6px 0;font-size:.86rem">${R.d}</p>${me.allies && me.allies.length ? `<p class="lsdie">Đồng bọn: ${me.allies.map(nm).join(', ')}</p>` : ''}<button class="lsbtn" data-a="seen">Tôi đã nhớ vai</button>`; break;
+        case 'seen': act = `${U.role(me.role)}<b>Bạn là ${R.n}</b><p style="margin:6px 0;font-size:.86rem">${R.d}</p>${me.allies && me.allies.length ? `<p class="lsdie">Đồng bọn: ${me.allies.map(nm).join(', ')}</p>` : ''}<button class="lsbtn" data-a="seen">Tôi đã nhớ vai</button>`; break;
         case 'guard': act = `<b>Che chở ai đêm nay?</b><div class="lsm">Chạm vào một thẻ (có thể chọn bản thân)${me.lastGuard ? ' · không chọn <b>' + nm(me.lastGuard) + '</b> hai đêm liền' : ''}</div><button class="lsbtn alt" data-a="guard-none">Không bảo vệ ai</button>`; can = i => i !== me.lastGuard; break;
         case 'bite': act = `<b>Cắn ai đêm nay?</b>${Object.keys(me.picks || {}).length ? `<div class="lsm">Bầy đã chọn: ${Object.entries(me.picks).map(([k, v]) => nm(k) + ' → ' + nm(v)).join(', ')}</div>` : '<div class="lsm">Chạm vào thẻ con mồi</div>'}`; can = i => i !== c.me && !(me.allies || []).includes(i); break;
         case 'peek': act = '<b>Soi ai đêm nay?</b><div class="lsm">Chạm vào một thẻ</div>'; can = i => i !== c.me; break;
@@ -377,7 +383,7 @@ ${act ? `<div class="lsact">${act}</div>` : ''}
 ${me.role === 'wolf' && p.phase === 'night' && me.alive ? `<div class="lswc"><div class="lsm">🐺 Thì thầm cùng bầy (chỉ Sói thấy)</div><div class="cl">${(me.wchat || []).map(m => `<div><b>${nm(m.id)}:</b> ${c.esc(m.tx)}</div>`).join('') || '<span class="lsm">Chưa có lời nào.</span>'}</div><input class="lswi" maxlength="120" placeholder="Nhắn cho bầy… (Enter để gửi)"></div>` : ''}
 <div class="lsgr">${cards}</div><div class="lsm" style="margin-top:6px">Giữ lâu/nhấn đúp vào thẻ để ghi chú riêng: 🐺 nghi Sói · ✅ tin tưởng · ❓ chưa rõ (chỉ bạn thấy).</div>`;
       } else if (ui.tab === 'me') {
-        body = R ? `<div class="lsrole"><div class="ri">${R.i}</div><div><h4>${R.n}${me.alive === false ? ' · đã chết' : ''}</h4><p>${R.d}</p><p class="lsm">Phe: ${R.team === 'wolf' ? 'Ma Sói' : 'Dân làng'}</p></div></div>
+        body = R ? `<div class="lsrole">${U.role(me.role)}<div><h4>${R.n}${me.alive === false ? ' · đã chết' : ''}</h4><p>${R.d}</p><p class="lsm">Phe: ${R.team === 'wolf' ? 'Ma Sói' : 'Dân làng'}</p></div></div>
 ${me.allies && me.allies.length ? `<p>🐺 Đồng bọn: <b>${me.allies.map(nm).join(', ')}</b></p>` : ''}
 ${me.seer ? `<p>🔮 Kết quả soi: ${me.seer.length ? me.seer.map(x => `${nm(x.target)} (đêm ${x.day}) = ${x.wolf ? '<b style="color:var(--rd)">SÓI</b>' : '<b style="color:var(--te)">không phải Sói</b>'}`).join(' · ') : 'chưa soi ai.'}</p>` : ''}
 ${me.potions ? `<p>🧪 Thuốc còn lại: cứu ${me.potions.heal ? '✔' : '✘'} · độc ${me.potions.poison ? '✔' : '✘'}</p>` : ''}` : '<p class="lsm">Chưa có vai.</p>';
@@ -390,7 +396,7 @@ ${me.potions ? `<p>🧪 Thuốc còn lại: cứu ${me.potions.heal ? '✔' : '�
       } else if (ui.tab === 'book') {
         body = `<div class="lslog">${(p.log || []).slice().reverse().map(l => `<div>${c.esc(l)}</div>`).join('')}</div>`;
       } else {
-        body = `<div class="lsrl">${Object.values(ROLES).map(r => `<div><span>${r.i}</span><div><b>${r.n}</b> <span class="lsm">(${r.team === 'wolf' ? 'phe Sói' : 'phe Dân'})</span><p>${r.d}</p></div></div>`).join('')}</div>
+        body = `<div class="lsrl">${RLIST.map(k => [k, ROLES[k]]).map(([k, r]) => `<div>${U.role(k)}<div><b>${r.n}</b> <span class="lsm">(${r.team === 'wolf' ? 'phe Sói' : 'phe Dân'})</span><p>${r.d}</p></div></div>`).join('')}</div>
 <p class="lsm">Dân làng thắng khi loại hết Sói. Sói thắng khi số Sói còn sống bằng hoặc nhiều hơn số người còn lại. Người chết lộ vai. Phiếu hoà thì không ai bị treo.</p>`;
       }
       box.innerHTML = `<div class="ls"><div class="lstop"><div class="lsbrand"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#dfbc7a" stroke-width="1.5" stroke-linecap="round"><circle cx="16" cy="16" r="13"/><path d="M9 12l3 3M23 12l-3 3M11 21c3 2 7 2 10 0M12 8l-2-4M20 8l2-4"/></svg><div><b>MA SÓI</b><small>LỜI NGUYỀN LÀNG SƯƠNG</small></div></div><div class="lssync"><span class="dot"></span> Đồng bộ phòng · ván ${c.round}</div></div>
@@ -426,39 +432,37 @@ ${me.potions ? `<p>🧪 Thuốc còn lại: cứu ${me.potions.heal ? '✔' : '�
     const css = `<style>
 body.mpvip .top,body.mpvip .rail,body.mpvip .bnav,body.mpvip .fab,body.mpvip footer,body.mpvip .vbar,body.mpvip .ad,body.mpvip #thead{display:none!important}
 body.mpvip main,body.mpvip footer{margin:0!important;width:100%!important;padding:0!important}
-body.mpvip{background:#0b141b!important}body.mpvip .stage{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;border-radius:0!important}
-.vpa{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:76px minmax(0,1fr);background:#0b141b;color:#e6e8e4}
-.vpa .vr{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-right:1px solid #ffffff12;background:#0a1319}
-.vpa .vr .lg{margin-bottom:10px}.vpa .vr button{width:64px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;border-radius:12px;padding:9px 2px;background:none;color:#98a8ae;font:500 .68rem system-ui;cursor:pointer}
-.vpa .vr button.on,.vpa .vr button:hover{background:#dfbc7a1a;color:#dfbc7a}.vpa .vr .sp{flex:1}
-.vpa .vm{display:flex;flex-direction:column;min-width:0;height:100%}.vpa .vt{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid #ffffff12;background:#0a1319cc}
-.vpa .vt b{display:block;font:400 1.35rem Georgia,serif;letter-spacing:.14em;color:#f1ece2}.vpa .vt small{display:block;font:500 .72rem system-ui;letter-spacing:.2em;color:#98a8ae;margin-top:4px}.vpa .vt .sy{font:.8rem system-ui;color:#88c8b7}
-.vpa .vc{flex:1;overflow:auto;padding:18px 24px 40px}.vpa .vc .lse{min-height:calc(100dvh - 130px)}
-.vpa .vp{position:absolute;inset:0;background:#0b141bf2;z-index:5;overflow:auto;padding:26px 28px;display:none}.vpa .vp.on{display:block}.vpa .vp h2{font:400 2rem Georgia,serif;margin:0 0 12px;color:#f1ece2}
-.vpa .vp .x{position:absolute;top:14px;right:18px;border:1px solid #ffffff22;background:none;color:#e6e8e4;border-radius:10px;padding:6px 12px;cursor:pointer}
-.vpa .vp .rr{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff12}.vpa .vp .rr i{font-size:1.7rem;font-style:normal}.vpa .vp .rr p{margin:2px 0 0;color:#cfd6d4;font-size:.88rem}
-.vpa .ls .lstop{display:none}.vpa .lse h1{font-size:clamp(2.6rem,6vw,5rem)}.vpa .lse .k{letter-spacing:.24em}
-@media(max-width:700px){.vpa{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.vpa .vr{flex-direction:row;overflow-x:auto;border:0;border-bottom:1px solid #ffffff12;padding:6px;gap:2px;order:-1}.vpa .vr .lg,.vpa .vr .sp{display:none}.vpa .vr button{flex:1 0 auto;width:auto;flex-direction:row;gap:6px;padding:8px 12px}.vpa .vt{padding:10px 14px}.vpa .vt b{font-size:1.05rem}.vpa .vc{padding:10px 10px 30px}.vpa .vp{padding:18px 14px}}
+body.mpvip main,body.mpvip main>*,body.mpvip main .stage{animation:none!important;transform:none!important}
+body.mpvip .stage{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;border-radius:0!important}
+.vpa .ls .lstop{display:none}
 </style>`;
-    const ic = n => GV.ic ? GV.ic(n, 22) : '';
+    const NAV = [['exit', 'home', 'Trang chủ', 'Trang chủ'], ['', 'pad', 'Phòng chơi', 'Phòng'], ['new', 'plus', 'Tạo phòng', 'Tạo'], ['join', 'door', 'Tham gia phòng', 'Vào'], null, ['rules', 'help', 'Hướng dẫn', 'Luật'], ['set', 'gear', 'Cài đặt', 'Cài đặt']];
     it.mount = function (el) {
-      document.body.classList.add('mpvip'); el.innerHTML = '';
+      document.body.classList.add('mpvip'); document.body.classList.toggle('msnofog', !!GV.store.get('ls_nofog', 0)); el.innerHTML = '';
       const root = document.createElement('div'); root.className = 'vpa';
-      root.innerHTML = css + `<div class="vr"><div class="lg"><svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="#dfbc7a" stroke-width="1.5" stroke-linecap="round"><circle cx="16" cy="16" r="13"/><path d="M9 12l3 3M23 12l-3 3M11 21c3 2 7 2 10 0M12 8l-2-4M20 8l2-4"/></svg></div>
-<button data-p="" class="on">${ic('home')}<span>Phòng</span></button><button data-p="stats">${ic('trend')}<span>Thống kê</span></button><button data-p="rules">${ic('info')}<span>Luật chơi</span></button><div class="sp"></div><button data-p="exit">${ic('back')}<span>OmniHub</span></button></div>
-<div class="vm"><div class="vt"><div><b>MA SÓI</b><small>LỜI NGUYỀN LÀNG SƯƠNG</small></div><div class="sy">● Đồng bộ phòng</div></div><div class="vc"></div></div><div class="vp"><button class="x">Đóng ✕</button><div class="vb"></div></div>`;
+      root.innerHTML = css + `<style>${U.CSS}</style><div class="vr"><div class="lg" role="img" aria-label="Ma Sói · Lời Nguyền Làng Sương"></div><nav>${NAV.map(n => n ? `<button data-p="${n[0]}" class="${n[0] ? '' : 'on'}" title="${n[2]}">${U.ic(n[1], 25)}<span data-s="${n[3]}">${n[2]}</span></button>` : '<hr>').join('')}</nav><div class="art"><p>“Trong màn sương dày đặc,<br>không ai biết ai là người....<br>và ai là sói!”</p></div></div>
+<div class="vm"><div class="vc"></div><div class="vp"><button class="x">Đóng ✕</button><div class="vb"></div></div></div>`;
       el.appendChild(root);
-      const host = root.querySelector('.vc'), panel = root.querySelector('.vp'), pb = root.querySelector('.vb');
-      const rulesH = () => '<h2>Luật chơi</h2>' + Object.values(ROLES).map(r => `<div class="rr"><i>${r.i}</i><div><b>${r.n}</b> <span style="color:#98a8ae;font-size:.8rem">(${r.team === 'wolf' ? 'phe Sói' : 'phe Dân'})</span><p>${esc(r.d)}</p></div></div>`).join('');
-      const statsH = () => { const st = Object.assign(freshSt(), GV.store.get('ls_stats', {})), pc = st.played ? Math.round(st.won / st.played * 100) : 0;
-        return `<h2>Thống kê của bạn</h2><p>Đã chơi <b>${st.played}</b> ván · thắng <b>${st.won}</b> (${pc}%) · chuỗi thắng tốt nhất <b>${st.bestStreak}</b></p><p style="color:#98a8ae">Phe Dân thắng ${st.villageWins} · phe Sói thắng ${st.wolfWins}. Dữ liệu chỉ lưu trên máy này.</p><h3 style="font:400 1.2rem Georgia,serif;margin-top:14px">Thành tích (${st.unlocked.length}/${ACH.length})</h3>` + ACH.map(a => `<div style="padding:6px 0;opacity:${st.unlocked.includes(a[0]) ? 1 : .45}">${a[1]} <b>${esc(a[2])}</b> – ${esc(a[3])}</div>`).join(''); };
+      const host = root.querySelector('.vc'), panel = root.querySelector('.vp'), pb = root.querySelector('.vb'), Q = q => host.querySelector(q);
+      const mark = k => root.querySelectorAll('.vr nav button').forEach(x => x.classList.toggle('on', x.dataset.p === k)), close = () => { panel.classList.remove('on'); mark(''); };
+      let inRoom = false; U.onRoom = () => { if (!inRoom) { inRoom = true; close(); } };
+      const rulesH = () => `<h2>Hướng dẫn</h2><p>Mỗi đêm Ma Sói chọn một người để cắn, các vai đặc biệt lần lượt hành động. Ban ngày cả làng thảo luận ở Chat hoặc voice rồi bỏ phiếu treo cổ một người.</p><p class="mu">Dân làng thắng khi loại hết Sói. Sói thắng khi số Sói còn sống bằng hoặc nhiều hơn số người còn lại. Phiếu hoà thì không ai bị treo.</p><h3>Các vai</h3>` + RLIST.map(k => `<div class="rr">${U.role(k)}<div><b>${ROLES[k].n}</b> <span class="mu">(${ROLES[k].team === 'wolf' ? 'phe Sói' : 'phe Dân'})</span><p>${esc(ROLES[k].d)}</p></div></div>`).join('');
+      const setH = () => { const st = Object.assign(freshSt(), GV.store.get('ls_stats', {})), pc = st.played ? Math.round(st.won / st.played * 100) : 0;
+        return `<h2>Cài đặt</h2><label>Tên hiển thị (dùng khi vào phòng lần sau)<input type="text" class="snm" maxlength="16" value="${esc(GV.store.get('lo_name', ''))}"></label><label>Hiệu ứng sương mù trôi<input type="checkbox" class="sfog" ${GV.store.get('ls_nofog', 0) ? '' : 'checked'}></label>${Q('.mset') && !Q('.lobby').hidden ? '<button class="gob">Mở cài đặt phòng</button>' : ''}
+<h3>Thống kê của bạn</h3><p>Đã chơi <b>${st.played}</b> ván · thắng <b>${st.won}</b> (${pc}%) · chuỗi thắng tốt nhất <b>${st.bestStreak}</b></p><p class="mu">Phe Dân thắng ${st.villageWins} · phe Sói thắng ${st.wolfWins}. Dữ liệu chỉ lưu trên máy này.</p><h3>Thành tích (${st.unlocked.length}/${ACH.length})</h3>` + ACH.map(a => `<div style="padding:6px 0;opacity:${st.unlocked.includes(a[0]) ? 1 : .5}">${a[1]} <b>${esc(a[2])}</b> – ${esc(a[3])}</div>`).join(''); };
+      // Tạo / Tham gia phòng: về trang đầu (hỏi trước nếu đang ở trong phòng) rồi đưa con trỏ vào đúng ô
+      const toEntry = k => {
+        if (Q('.lsroom')) { const L = U.L; /* chủ phòng hoặc người cuối cùng: khung phòng tự hỏi */ if (L && !L.isHost && L.seats.some(x => !x.bot && x.online && x.id !== L.me) && !confirm('Bạn đang ở trong một phòng. Rời phòng này?')) return; Q('.leave').click(); }
+        let n = 0; const go = () => { if (!Q('.lse')) { if (n++ < 40) setTimeout(go, 50); return; } inRoom = false; panel.classList.remove('on'); mark(k); const c = Q('.cardx'), f = !Q('.nm').value ? Q('.nm') : Q(k === 'new' ? '.rn' : '.cd'); c.classList.add('hi'); setTimeout(() => c.classList.remove('hi'), 1600); f.focus(); f.scrollIntoView({ block: 'center' }); }; go();
+      };
       root.querySelector('.vr').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b) return; const k = b.dataset.p;
-        if (k === 'exit') { location.hash = '#/'; return; }
-        root.querySelectorAll('.vr button').forEach(x => x.classList.toggle('on', x === b));
-        if (!k) { panel.classList.remove('on'); return; } pb.innerHTML = k === 'rules' ? rulesH() : statsH(); panel.classList.add('on'); });
-      root.querySelector('.x').onclick = () => { panel.classList.remove('on'); root.querySelectorAll('.vr button').forEach((x, i) => x.classList.toggle('on', i === 0)); };
+        if (k === 'exit') { location.hash = '#/'; return; } if (!k) return close(); if (k === 'new' || k === 'join') return toEntry(k);
+        mark(k); pb.innerHTML = k === 'rules' ? rulesH() : setH(); panel.classList.add('on'); panel.scrollTop = 0; });
+      root.querySelector('.x').onclick = close;
+      pb.addEventListener('input', e => { if (e.target.matches('.snm')) { const v = e.target.value.trim(); if (v) { GV.store.set('lo_name', v); if (Q('.nm')) Q('.nm').value = v; } } if (e.target.matches('.sfog')) { GV.store.set('ls_nofog', e.target.checked ? 0 : 1); document.body.classList.toggle('msnofog', !e.target.checked); } });
+      pb.addEventListener('click', e => { if (e.target.matches('.gob')) { close(); if (Q('.mset')) Q('.mset').hidden = false; } });
       const off = orig(host);
-      return () => { document.body.classList.remove('mpvip'); if (typeof off === 'function') off(); };
+      return () => { document.body.classList.remove('mpvip', 'msnofog'); U.onRoom = null; if (typeof off === 'function') off(); };
     };
   })();
   GV.lsT = { ROLES, rolesFor, VILLAGES, face, parseCfg, autoCfg, cfgError, VC: GV.mpShell.VC };
