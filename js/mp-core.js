@@ -37,6 +37,8 @@
 
   function mount(def, el) {
     const F = GV.fbInfo();
+    // máy chủ riêng (js/mp-server.js): null = chưa hỏi, true = dùng, false = không có/không trả lời → chơi qua Firebase như cũ
+    let useSrv = null; const pickSrv = async () => { if (useSrv === null) useSrv = !!(def.server && GV.mpServer && await GV.mpServer.ok()); return useSrv; };
     let dead = false, listOff = null, roomOff = null, loopT = null, tickT = null;
     const $ = s => el.querySelector(s);
     const hashRe = new RegExp(def.id + '\\/(\\d{4})');
@@ -46,7 +48,7 @@
     function entry(err) {
       if (dead) return;
       if (listOff) listOff(), listOff = null;
-      if (!F.cfg()) { el.innerHTML = '<p class="msg">Chưa cấu hình Firebase – xem FIREBASE.md.</p>'; return; }
+      if (!F.cfg() && !(def.server && GV.mpServer && GV.mpServer.url())) { el.innerHTML = '<p class="msg">Chưa cấu hình Firebase – xem FIREBASE.md.</p>'; return; }
       if (def.entryTpl) el.innerHTML = `<style>${CSS}${def.css || ''}</style>` + def.entryTpl({ esc: GV.esc, name: GV.store.get('lo_name', ''), room: GV.store.get('lo_room', ''), code: hashCode(), err: err || '' });
       else el.innerHTML = `<style>${CSS}</style><div class="tool" style="max-width:420px"><div class="big">${def.icon} ${GV.esc(def.name)}</div>
         <p class="hint">${def.min}–${def.max} người · thiếu người có thể thêm bot</p>
@@ -63,7 +65,11 @@
       $('.mk').onclick = () => { const n = name(); if (!n) return; const rn = $('.rn').value.trim() || ('Phòng của ' + n); GV.store.set('lo_room', $('.rn').value.trim()); busy('Đang tạo phòng…'); go(() => createRoom(n, rn)); };
       $('.jn').onclick = () => { const n = name(); if (!n) return; const c = $('.cd').value.trim(); if (!/^\d{4}$/.test(c)) { $('.msg').textContent = 'Mã phòng gồm 4 chữ số.'; return; } busy('Đang vào phòng…'); go(() => join(c, n)); };
       $('.rl').onclick = ev => { const b = ev.target.closest('[data-c]'); if (!b) return; const n = name(); if (!n) return; busy('Đang vào phòng…'); go(() => join(b.dataset.c, n)); };
-      F.fb().then(({ db }) => {
+      const listErr = () => { const b = $('.rl'); if (b) b.textContent = 'Không tải được danh sách phòng.'; };
+      pickSrv().then(on => { if (dead || !$('.rl')) return; if (!on) return listFb().catch(listErr);
+        const show = () => GV.mpServer.rooms().then(l => { const b = $('.rl'); if (b) b.innerHTML = l.length ? l.map(r => def.lobbyItem(r.code, r, GV.esc)).join('') : '<div class="hint">Chưa có phòng nào đang mở. Hãy tạo phòng đầu tiên!</div>'; }).catch(listErr);
+        show(); const iv = setInterval(() => { if (!document.hidden) show(); }, 8000); if (listOff) listOff(); listOff = () => clearInterval(iv); });
+      const listFb = () => F.fb().then(({ db }) => {
         if (dead) return;
         janitor(db);
         const q = db.ref('mplobby').orderByChild('at').startAt(Date.now() - 2 * 3600e3), cb = snap => {
@@ -73,7 +79,7 @@
           box.innerHTML = rows.length ? rows.map(([c, r]) => `<div class="row" style="justify-content:space-between;text-align:left;padding:6px 8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px"><span><b>${GV.esc(r.name || 'Phòng ' + c)}</b><br><span class="hint">#${c} · ${GV.esc(r.hostName || '')} · ${r.count || 0} người · ${r.status === 'lobby' ? '⏳ đang chờ' : '🎲 đang chơi'}</span></span><button class="btn ghost" data-c="${c}" style="padding:6px 12px">Vào</button></div>`).join('') : 'Chưa có phòng nào đang mở – hãy tạo phòng mới!';
         };
         q.on('value', cb); listOff = () => q.off('value', cb);
-      }).catch(() => { const b = $('.rl'); if (b) b.textContent = 'Không tải được danh sách phòng.'; });
+      });
       if (hashCode() && GV.store.get('lo_name', '')) { /* để người dùng bấm Vào */ }
     }
 
@@ -86,6 +92,7 @@
     }
 
     async function createRoom(name, roomName) {
+      if (await pickSrv()) return join(await GV.mpServer.create(name, roomName), name);
       const { db, uid, TS } = await F.fb();
       for (let i = 0; i < 12; i++) {
         const code = String(1000 + GV.rnd(9000));
@@ -100,6 +107,7 @@
     }
 
     async function join(code, name) {
+      if (await pickSrv()) { const c = await GV.mpServer.open(code, name); if (dead) return c.close(); if (listOff) listOff(), listOff = null; history.replaceState(null, '', `#/game/${def.id}/${code}`); return room(c.db, c.uid, 0, code, name, c); }
       const { db, uid, TS } = await F.fb();
       const snap = await F.timeout(db.ref(`mprooms/${code}/meta`).once('value'));
       const meta = snap.val();
@@ -110,7 +118,7 @@
     }
 
     /* ---------- Phòng ---------- */
-    function room(db, uid, TS, code, name) {
+    function room(db, uid, TS, code, name, srv) {
       const ref = db.ref('mprooms/' + code), root = db.ref(), me = ref.child('players/' + uid);
       me.child('online').onDisconnect().set(false);
       ref.child('act/' + uid).onDisconnect().remove();
@@ -162,6 +170,7 @@
         root.update(up).catch(e => { showErr(F.explain(e)); });
       }
       function startGame() {
+        if (srv) return srv.send({ t: 'start' });
         const st = seats();
         if (st.length < def.min) return showErr(`Cần ít nhất ${def.min} người (thêm bot nếu thiếu).`);
         if (st.length > def.max) return showErr(`Tối đa ${def.max} người.`);
@@ -206,15 +215,15 @@
         if (R.meta.closed && R.host !== uid) { cleanup(); history.replaceState(null, '', `#/game/${def.id}`); entry('Chủ phòng đã đóng phòng.'); return; }
         const st = R.meta.status, hostNow = isHost();
         if (hostNow && seen === null) seen = Object.fromEntries(Object.entries(R.act || {}).map(([k, v]) => [k, (v && v.n) || 0]));
-        if (hostNow && st === 'playing' && !S && !restoring) { // chủ phòng tải lại trang giữa ván
+        if (!srv && hostNow && st === 'playing' && !S && !restoring) { // chủ phòng tải lại trang giữa ván
           restoring = true;
           root.child('mpstate/' + code).once('value').then(x => { try { S = JSON.parse(x.val()); } catch (e) { S = null; } restoring = false; if (S) publish(); });
         }
         if (hostNow && st === 'lobby') S = null;
-        if (hostNow && !loopT) loopT = setInterval(hostLoop, 800);
+        if (!srv && hostNow && !loopT) loopT = setInterval(hostLoop, 800);
         if (!hostNow && loopT) { clearInterval(loopT); loopT = null; }
         processActs();
-        if (hostNow && !R.meta.closed) { // đồng bộ danh sách phòng công khai
+        if (!srv && hostNow && !R.meta.closed) { // đồng bộ danh sách phòng công khai
           const cnt = seats().filter(s => !s.bot && s.online).length, sig = cnt + '/' + st;
           if (sig !== lobbySig) { lobbySig = sig; db.ref('mplobby/' + code).update({ count: cnt, status: st, at: TS }); }
         }
@@ -293,7 +302,8 @@
       const pref = root.child(`mpprivate/${code}/${uid}`);
       const onP = s => { P = s.val(); if (R && R.pub && R.meta.status !== 'lobby') renderGame(); if (P && P._err && P._err.at > lastErr) { lastErr = P._err.at; showErr(P._err.msg); } };
       pref.on('value', onP);
-      roomOff = () => { ref.off('value', onVal); pref.off('value', onP); };
+      roomOff = () => { ref.off('value', onVal); pref.off('value', onP); if (srv) srv.close(); };
+      if (srv) srv.onNote = showErr;
       tickT = setInterval(tickCountdown, 1000);
       $('.addbot').onclick = () => { const n = Object.keys(R.bots || {}).length + 1; if (seats().length >= def.max) return showErr('Phòng đã đầy.'); ref.child('bots/b' + (Date.now() % 100000)).set({ name: 'Bot ' + n, at: Date.now() }); };
       $('.rmbot').onclick = () => { const ids = Object.keys(R.bots || {}); if (ids.length) ref.child('bots/' + ids[ids.length - 1]).remove(); };
@@ -303,16 +313,18 @@
         $('.clh').onclick = () => { if (confirm('Xoá toàn bộ lịch sử các ván?')) ref.child('history').remove(); };
         $('.hl').onclick = e => { const r = e.target.dataset.h; if (r === undefined) return; e.preventDefault(); if (isHost() && confirm('Xoá ván ' + r + ' khỏi lịch sử?')) ref.child('history/' + r).remove(); };
       }
-      $('.newg').onclick = () => { S = null; root.update({ [`mprooms/${code}/meta/status`]: 'lobby', ...Object.fromEntries(Object.keys(R.players || {}).map(k => [`mprooms/${code}/players/${k}/ready`, null])), [`mprooms/${code}/meta/round`]: (R.meta.round || 1) + 1, [`mprooms/${code}/pub`]: null, [`mprooms/${code}/act`]: null, [`mpprivate/${code}`]: null, [`mpstate/${code}`]: null }); seen = null; };
+      $('.newg').onclick = () => { if (srv) return srv.send({ t: 'newg' }); S = null; root.update({ [`mprooms/${code}/meta/status`]: 'lobby', ...Object.fromEntries(Object.keys(R.players || {}).map(k => [`mprooms/${code}/players/${k}/ready`, null])), [`mprooms/${code}/meta/round`]: (R.meta.round || 1) + 1, [`mprooms/${code}/pub`]: null, [`mprooms/${code}/act`]: null, [`mpprivate/${code}`]: null, [`mpstate/${code}`]: null }); seen = null; };
       // Xoá hẳn dữ liệu phòng (tránh để rác trong database)
       async function deleteRoom() {
+        if (srv) { srv.send({ t: 'close' }); srv.close(); }
         cleanup(); history.replaceState(null, '', `#/game/${def.id}`);
-        try { await root.update({ [`mprooms/${code}`]: null, [`mpprivate/${code}`]: null, [`mpstate/${code}`]: null, [`mplobby/${code}`]: null }); entry('Đã xoá phòng ' + code + '.'); }
+        try { if (!srv) await root.update({ [`mprooms/${code}`]: null, [`mpprivate/${code}`]: null, [`mpstate/${code}`]: null, [`mplobby/${code}`]: null }); entry('Đã xoá phòng ' + code + '.'); }
         catch (e) { entry(F.explain(e)); }
       }
       $('.closeroom').onclick = () => { if (confirm('Đóng và xoá phòng? Mọi người sẽ bị đưa ra ngoài.')) deleteRoom(); };
       $('.leave').onclick = () => {
         if (!R) return;
+        if (srv) { if (isHost() && seats().some(s => !s.bot && s.online && s.id !== uid) && !confirm('Bạn là chủ phòng. Rời đi thì quyền chủ phòng chuyển cho người khác. Tiếp tục?')) return; srv.send({ t: 'leave' }); cleanup(); history.replaceState(null, '', `#/game/${def.id}`); entry(); return; }
         const others = seats().filter(s => !s.bot && s.online && s.id !== uid), host = isHost();
         if (host && others.length) { if (confirm('Bạn là chủ phòng. Rời đi sẽ đóng và xoá phòng cho mọi người. Tiếp tục?')) deleteRoom(); return; }
         if (!others.length) { // không còn ai khác trong phòng

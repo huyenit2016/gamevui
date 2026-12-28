@@ -1,0 +1,12 @@
+{
+  // Máy chủ Ma Sói trên Cloudflare Workers (gói miễn phí). Xem README.md.
+  "name": "masoi",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }] },
+  // gói miễn phí chỉ dùng được Durable Object lưu bằng SQLite
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Lobby"] }],
+  // chỉ nhận kết nối từ các trang này (cách nhau bằng dấu phẩy)
+  "vars": { "ORIGINS": "https://huyenit2016.github.io" }
+}

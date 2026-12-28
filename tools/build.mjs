@@ -8,7 +8,7 @@ import CleanCSS from 'clean-css';
 import { minify as minifyHtml } from 'html-minifier-terser';
 
 const OUT = 'dist';
-const KEEP_PLAIN = new Set(['js/firebase-config.js', 'js/ads-config.js']); // file cấu hình: chỉ nén, không làm rối (dễ sửa, không chứa logic)
+const KEEP_PLAIN = new Set(['js/firebase-config.js', 'js/server-config.js', 'js/ads-config.js']); // file cấu hình: chỉ nén, không làm rối (dễ sửa, không chứa logic)
 fs.rmSync(OUT, { recursive: true, force: true });
 const put = (rel, data) => { const p = path.join(OUT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); };
 const stat = { js: [0, 0], css: [0, 0], html: [0, 0] };

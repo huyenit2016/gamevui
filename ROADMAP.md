@@ -107,7 +107,8 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 - [ ] Giọng quản trò AI có cảm xúc (hiện dùng giọng tiếng Việt có sẵn trên máy; cần dịch vụ giọng nói + khoá API hoặc máy chủ VieNeu)
 - [ ] Voice riêng cho bầy Sói ban đêm
 - [ ] Tài khoản + lịch sử trên mạng + bảng xếp hạng (cần thêm Rules Firebase; điểm phải do máy chủ chấm mới chống gian lận)
-- [ ] Máy chủ WebSocket riêng làm quản trò (cần thuê máy chủ; hiện máy của chủ phòng giữ vai trò này nên biết hết vai nếu cố tình xem dữ liệu)
+- [x] Máy chủ WebSocket riêng làm quản trò (`server/masoi`, Cloudflare miễn phí) — đã viết và thử cục bộ
+- [ ] Chủ dự án triển khai lên Cloudflare rồi điền địa chỉ vào `js/server-config.js`
 - [ ] Chưa thử với Firebase thật / nhiều điện thoại thật
 - [ ] Có thể thêm: âm thanh, bot biết "nói" trong chat, chế độ luyện một mình
 
