@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Cầu Lông 3D – Đấu 1–1 online</title>
+<meta name="description" content="Game cầu lông 3D: đấu online 1–1 với bạn bè hoặc đấu máy, chơi ngay trên trình duyệt.">
+<meta property="og:title" content="Cầu Lông 3D – Đấu 1–1"><meta property="og:image" content="../../img/cover-caulong3d.webp">
+<meta name="theme-color" content="#0b1020">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js"}}</script>
+</head><body data-screen="menu">
+<canvas id="view" aria-label="Sân cầu lông 3D"></canvas>
+<div id="hud">
+  <div id="board"><div class="side me"><i id="sv0">🏸</i><span id="n0"></span><b id="s0">0</b></div><em id="to"></em><div class="side op"><b id="s1">0</b><span id="n1"></span><i id="sv1">🏸</i></div></div>
+  <button id="menuBtn" class="round" title="Tạm dừng (Esc)">❚❚</button>
+  <div id="shot"></div><div id="banner"><b></b><span></span></div><div id="hint"></div>
+  <div id="keys">WASD / mũi tên: chạy (giữ khi đánh để chỉnh hướng) · J phông · K đập · L bỏ nhỏ</div>
+  <div id="joy" aria-label="Cần điều khiển"><i></i></div>
+  <div id="acts"><button data-shot="drop">BỎ NHỎ</button><button data-shot="smash">ĐẬP</button><button data-shot="clear">PHÔNG</button></div>
+</div>
+<div id="loading"><b>Cầu Lông 3D</b><div class="pg"><i id="bar"></i></div><span>Đang mở nhà thi đấu…</span></div>
+<section class="screen on" id="menu">
+  <div class="panel">
+    <div class="brand"><small>OMNIHUB · THỂ THAO</small><h1>CẦU LÔNG <em>3D</em></h1><p>Đấu 1–1 online hoặc luyện với máy. Canh nhịp, chọn hướng, dứt điểm!</p></div>
+    <label class="f">Tên của bạn<input id="name" maxlength="16" placeholder="Ví dụ: Huyền" autocomplete="nickname"></label>
+    <div class="lbl">Vận động viên</div><div id="looks"></div>
+    <div class="row"><div><div class="lbl">Máy</div><div class="seg" id="levels"><button>Dễ</button><button>Vừa</button><button>Khó</button></div></div><div><div class="lbl">Điểm thắng</div><div class="seg" id="tos"><button data-to="11">11</button><button data-to="21">21</button></div></div></div>
+    <div class="cta"><button id="online" class="btn hot">⚔️ Đấu online 1–1</button><button id="playAI" class="btn">🤖 Đấu với máy</button></div>
+    <div class="opts"><label><input type="checkbox" id="assist"> Tự bước tới cầu</label><label><input type="checkbox" id="sound"> Âm thanh</label><label>Đồ hoạ <select id="quality"><option value="high">Cao</option><option value="low">Nhẹ</option></select></label><button id="full" class="link">⛶ Toàn màn hình</button></div>
+    <a class="link" href="../../index.html">← Về OMNIHUB</a>
+  </div>
+</section>
+<section class="screen" id="lobby"><div class="panel card">
+  <h2>Đấu online 1–1</h2>
+  <button id="quick" class="btn hot">⚡ Ghép trận nhanh</button>
+  <button id="create" class="btn">➕ Tạo sân mời bạn</button>
+  <div class="join"><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="Mã sân 4 số"><button id="joinBtn" class="btn">Vào sân</button></div>
+  <div class="lbl">Sân đang chờ</div><div id="rooms"></div>
+  <button id="lobbyBack" class="link">← Quay lại</button>
+</div></section>
+<section class="screen" id="wait"><div class="panel card center">
+  <h2 id="waitT">Đang chờ đối thủ…</h2><div class="lbl">Mã sân</div><div id="code">0000</div>
+  <button id="copy" class="btn">🔗 Sao chép link mời</button><div class="spin">🏸</div><button id="waitBack" class="link">Huỷ</button>
+</div></section>
+<section class="screen" id="pause"><div class="panel card center"><h2>Tạm nghỉ</h2><p>Đấu online thì trận vẫn tiếp tục.</p><button id="resume" class="btn hot">Tiếp tục</button><button id="leave" class="btn">Rời sân</button></div></section>
+<section class="screen" id="end"><div class="panel card center"><h2 id="endT"></h2><div id="endS"></div><p id="endI"></p><button id="again" class="btn hot">Đấu lại</button><button id="toMenu" class="btn">Về sảnh</button></div></section>
+<div id="toast" role="status"></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

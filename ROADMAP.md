@@ -139,3 +139,7 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 - [x] Cây thịt doner xoay nướng theo múi (sống → vàng → cháy), lạng bằng dao kéo tay/nút giữ, khay thịt nguội dần; làm bánh mì / cuốn / hộp, máy ép, 6 loại rau, 3 sốt, gói, nước; khách 3D 5 tính cách, đơn + chấm điểm + boa + uy tín; ca 10–22h, ngày đêm ngoài phố; chợ + 6 nâng cấp; máy tính + điện thoại.
 - [ ] Mô hình người quang thực (GLB), nhân viên phụ, khách đặt qua app giao hàng, sự kiện cuối tuần, bảng xếp hạng online, thử GPU/điện thoại thật và cân bằng kinh tế.
 
+## 🏸 Cầu Lông 3D (games/caulong3d)
+- [x] Đấu máy 3 mức + online 1–1 (mã sân, ghép nhanh, đấu lại), model Blender, điện thoại.
+- [ ] Thử với Firebase thật / 2 điện thoại thật; cân độ khó máy với người thật.
+- [ ] Đánh đôi, chat/biểu cảm, bảng xếp hạng, model người thật hơn (cần file GLB được phép dùng).

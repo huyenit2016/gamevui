@@ -6,7 +6,7 @@
   const $ = (s, r = root) => r.querySelector(s), $$ = (s, r = root) => [...r.querySelectorAll(s)];
   const fdate = t => t ? new Date(t).toLocaleString('vi-VN') : '—';
   const ago = ms => { const m = Math.floor(ms / 60000); return m < 1 ? 'vừa xong' : m < 60 ? m + ' phút' : m < 1440 ? Math.floor(m / 60) + ' giờ' : Math.floor(m / 1440) + ' ngày'; };
-  const GAME = { uno: '🃏 Uno', tienlen: '♠️ Tiến lên', masoi: '🐺 Ma sói', cotuong: '♟️ Cờ tướng', chess: '♞ Cờ vua', lotoonline: '🌐 Lô tô' };
+  const GAME = { uno: '🃏 Uno', tienlen: '♠️ Tiến lên', masoi: '🐺 Ma sói', cotuong: '♟️ Cờ tướng', chess: '♞ Cờ vua', lotoonline: '🌐 Lô tô', caulong: '🏸 Cầu lông' };
   const EMB = !!root.dataset.embedded; // nhúng trong trang chính (#/cms/<tab>)
   const tabFromHash = () => { const h = location.hash || ''; const m = h.match(/^#\/cms\/(\w+)/); return m ? m[1] : (EMB ? 'home' : h.slice(1) || 'home'); };
   let timers = [], tab = tabFromHash();
