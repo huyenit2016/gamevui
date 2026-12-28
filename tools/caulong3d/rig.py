@@ -26,6 +26,26 @@ def solve(P, reach=.995):
     # bàn tay phải: trục vợt = trục xương; n = pháp tuyến mặt vợt
     d = B(P['rd']).normalized(); n = B(P['rn']); R['handR'] = (frame(d, n) @ frame(H['handR'] - V((-.6, 0, 1.4)) - V((0, 0, 0)), B((0, 0, 1))).transposed()).to_quaternion(); R['handL'] = R['foreL'] @ eul((0, .15, 0))
     return R, pos
+def retarget(P, C):
+    """tư thế chuẩn → khung xương riêng của từng người. C = {xương: (đầu, đuôi)} ở tư thế gốc chữ A (mét, hệ Blender)"""
+    R, pos = solve(P); S = lambda b: BONES[b]; bk = B((0, 0, -1)); fw = B((0, 0, 1)); Q0 = {}
+    al = lambda b, pole: (frame(V(S(b)[2]) - V(S(b)[1]), pole) @ frame(C[b][1] - C[b][0], pole).transposed()).to_quaternion()
+    for b in R: Q0[b] = R[b]
+    for k in 'LR':
+        Q0['arm' + k] = R['arm' + k] @ al('arm' + k, bk); Q0['fore' + k] = R['fore' + k] @ al('fore' + k, bk); Q0['thigh' + k] = R['thigh' + k] @ al('thigh' + k, fw); Q0['shin' + k] = R['shin' + k] @ al('shin' + k, fw)
+    Q0['handL'] = Q0['foreL']; f = (Q0['foreR'] @ (C['foreR'][1] - C['foreR'][0])).normalized(); rd, rn = B(P['rd']).normalized(), B(P['rn']).normalized(); u = f - rd * f.dot(rd) + rd.cross(rn) * .12; h = (u.normalized() * .9 + rd * .42 + f * .55).normalized(); c = C['handR'][1] - C['handR'][0]
+    Q0['handR'] = (frame(h, rd) @ frame(c, fw).transposed()).to_quaternion(); Q0['grip'] = (frame(rd, rn) @ frame(V((-1, 0, 0)), V((0, -1, 0))).transposed()).to_quaternion()
+    par = {b: v[0] for b, v in BONES.items()}; par['grip'] = 'handR'; at = {'hips': pos['hips'].copy()}
+    for b in ('spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'grip', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'): p = par[b]; at[b] = at[p] + Q0[p] @ (C[b][0] - C[p][0])
+    w = {k: math.exp(-30 * pos['foot' + k].z) for k in 'LR'}; dz = sum(w[k] * (pos['foot' + k].z - .09 + C['foot' + k][0].z - at['foot' + k].z) for k in 'LR') / sum(w.values())
+    for b in at: at[b] = at[b] + V((0, 0, dz))
+    return Q0, at, par
+def apply2(arm, P, loc=(0, 0, 0), yaw=0):
+    C = {b.name: (b.head_local.copy(), b.tail_local.copy()) for b in arm.data.bones}; R, at, par = retarget(P, C); import bpy; M = {}; arm.matrix_world = Matrix.Translation(V(loc)) @ Matrix.Rotation(yaw, 4, 'Z')
+    for b in ('hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'grip', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'):
+        pb = arm.pose.bones[b]; pb.rotation_mode = 'QUATERNION'; rest = arm.data.bones[b].matrix_local; M[b] = Matrix.Translation(at[b]) @ R[b].to_matrix().to_4x4() @ Matrix.Translation(-C[b][0]) @ rest; p = par[b]
+        pb.matrix_basis = (arm.data.bones[p].matrix_local.inverted() @ rest).inverted() @ M[p].inverted() @ M[b] if p else rest.inverted() @ M[b]
+    bpy.context.view_layer.update(); return arm.matrix_world @ Matrix.Translation(at['grip']) @ R['grip'].to_matrix().to_4x4()
 POSES = json.load(open(os.path.join(os.path.dirname(__file__), '../../games/caulong3d/js/poses.json')))
 def pose(name): p = dict(POSES['ready']); p.update(POSES[name]); return p
 def apply(arm, P, loc=(0, 0, 0), yaw=0):

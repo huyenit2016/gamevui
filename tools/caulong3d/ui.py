@@ -3,25 +3,29 @@ import sys; sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from kit import *
 from studio import player
 from PIL import Image
-LOOKS = [({'shirt': '#e8313f', 'shorts': '#1b2340'}, False), ({'shirt': '#1e6bff', 'shorts': '#0f172a', 'sole': '#22d3ee', 'frame': '#f59e0b', 'skin': '#c98d63', 'hair': '#120d0c'}, False),
-         ({'shirt': '#ec4899', 'shorts': '#3b0764', 'sole': '#f9a8d4', 'frame': '#f472b6', 'hair': '#5a2d18', 'skin': '#f0c3a2'}, True), ({'shirt': '#10b981', 'shorts': '#f8fafc', 'trim': '#064e3b', 'frame': '#a78bfa', 'skin': '#d79c74', 'hair': '#15100f'}, True)]
+LOOKS = [({'shirt': '#d8232f', 'frame': '#19d3c5'}, 0), ({'shirt': '#2563c9', 'frame': '#f59e0b'}, 0), ({'shirt': '#d9568f', 'frame': '#f472b6'}, 1), ({'shirt': '#12936a', 'frame': '#a78bfa'}, 1)]
 def world(c, k):
     w = bpy.context.scene.world; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = srgb(c); bg.inputs[1].default_value = k
 def save(png, webp, q=86): Image.open(png).save(webp, quality=q); print('XUẤT', os.path.basename(webp), os.path.getsize(webp) // 1024, 'KB')
 def lights(c, k=1):
-    bpy.context.scene.view_settings.look = 'AgX - Punchy'; bpy.context.scene.view_settings.exposure = .25
+    bpy.context.scene.view_settings.view_transform = 'Standard'; bpy.context.scene.view_settings.exposure = -.35
     area((-2.4, -3, 3), (0, 0, 1.4), 1.6, 190 * k, '#fff1de'); area((2.6, 1.8, 2.4), (0, 0, 1.4), .9, 260 * k, '#fff3c4'); area((-2.6, 2, 1.8), (0, 0, 1.2), .9, 170 * k, c); area((2.2, -3, .8), (0, 0, 1), 2, 40 * k, '#bfe8d8')
+def grade(im, k): # bù sáng + khử ám xanh lên da
+    r, g, b, a = im.split(); f = lambda c, m: c.point(lambda v: int(255 * min(1, (1 - (1 - min(1, v / 255 * m)) ** 1.12)))); return Image.merge('RGBA', (f(r, 1.20 * k), f(g, 1.06 * k), f(b, 1.12 * k), a))
+def regrade(): # xuất lại webp từ ảnh PNG đã dựng
+    for i in range(4):
+        grade(Image.open(TMP + f'/look{i}.png'), 1.12).save(OUT + f'/look{i}.webp', quality=88); im = Image.open(TMP + f'/full{i}.png'); b = im.getbbox(); grade(im.crop((b[0], 0, b[2], int(im.height * .985))), 1.04).save(OUT + f'/full{i}.webp', quality=86)
 def looks():
     for i, (c, f) in enumerate(LOOKS):
-        reset(); world('#8fb4a8', .55); player(str(i), 'idle', (0, 0, 0), math.radians((24, -22, 20, -24)[i]), c, f); lights(c['shirt'], .55)
-        camera((-.12, -2.3, 1.62), (.005, 0, 1.60), 140); render(TMP + f'/look{i}.png', 320, 320, 40, True); save(TMP + f'/look{i}.png', OUT + f'/look{i}.webp', 88)
-RES = int(os.environ.get('RES', 1200)); FULL = [('over0', 38, 0), ('fore0', -20, 0), ('over0', -26, 0), ('ready', -30, 0)]
+        reset(); world('#8fb4a8', .55); player(i, 'idle', (0, 0, 0), math.radians((24, -22, 20, -24)[i]), c['frame']); lights(c['shirt'], .55)
+        z = (1.60, 1.62, 1.51, 1.50)[i]; camera((-.12, -2.3, z + .02), (.005, .02, z), 150); render(TMP + f'/look{i}.png', 320, 320, 40, True); grade(Image.open(TMP + f'/look{i}.png'), 1.12).save(OUT + f'/look{i}.webp', quality=88)
+RES = int(os.environ.get('RES', 1200)); FULL = [('over0', 38, 0), ('fore0', -20, 0), ('serve0', 24, 0), ('ready', -30, 0)]
 def full():
     """4 vận động viên toàn thân, nền trong suốt (menu, giới thiệu trận, màn kết thúc)"""
     for i in ([int(sys.argv[2])] if len(sys.argv) > 2 else range(4)):
-        c, f = LOOKS[i]; po, yaw, z = FULL[i]; reset(); world('#7fa99c', .5); player(str(i), po, (0, 0, z), math.radians(yaw), c, f); lights(c['shirt'])
+        c, f = LOOKS[i]; po, yaw, z = FULL[i]; reset(); world('#7fa99c', .5); player(i, po, (0, 0, z), math.radians(yaw), c['frame']); lights(c['shirt'])
         camera((-.5, -6.2, .8), (0, 0, 1.12), 92); render(TMP + f'/full{i}.png', RES, RES, int(os.environ.get('SPP', 48)), True)
-        im = Image.open(TMP + f'/full{i}.png'); b = im.getbbox(); im = im.crop((b[0], 0, b[2], int(RES * .985))); im.save(OUT + f'/full{i}.webp', quality=86); print('XUẤT full', i, im.size, os.path.getsize(OUT + f'/full{i}.webp') // 1024, 'KB')
+        im = Image.open(TMP + f'/full{i}.png'); b = im.getbbox(); im = im.crop((b[0], 0, b[2], int(RES * .985))); grade(im, 1.04).save(OUT + f'/full{i}.webp', quality=86); print('XUẤT full', i, im.size, os.path.getsize(OUT + f'/full{i}.webp') // 1024, 'KB')
 def props():
     """quả cầu + cúp vàng, nền trong suốt"""
     reset(); world('#cfe6dc', .8); before = set(bpy.context.scene.objects); bpy.ops.import_scene.gltf(filepath=OUT + '/shuttle.glb')

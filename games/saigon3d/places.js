@@ -1,11 +1,12 @@
 // Các địa danh Sài Gòn dựng low-poly bằng code (không dùng tài nguyên ngoài). Kích thước cách điệu, không theo tỷ lệ thật.
 import * as THREE from 'three';
+import { GLTFLoader } from '../../vendor/three/addons/loaders/GLTFLoader.js';
 import { LM } from './data.js';
 import { winMats, canvasTex, gridTex, bld, box, cyl, plain, gable, hipRoof, addRectG, addCircle, addRect, signMesh, clockMesh, flagMesh } from './util.js';
 const L = id => LM.find(l => l.id === id);
 const mesh = (g, gm, m, x, y, z) => { const me = new THREE.Mesh(gm, m); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; g.add(me); return me; };
 
-export function buildPlaces(scene) {
+export function buildPlaces(scene, onLoad) {
   const place = (id, rot, fn) => { const lm = L(id), g = new THREE.Group(); g.position.set(lm.x, 0, lm.z); g.rotation.y = rot; fn(g, lm); scene.add(g); return g; };
   const tree = (g, x, z, s = 1) => { cyl(g, .35 * s, .45 * s, 3.2 * s, x, 0, z, '#6b4a2e', 6); mesh(g, new THREE.IcosahedronGeometry(2.1 * s, 0), plain('#5aa03c'), x, 4.4 * s, z); };
   const pole = (g, x, z, h, c = '#e8e8e8') => cyl(g, .25, .3, h, x, 0, z, c, 8);
@@ -23,7 +24,8 @@ export function buildPlaces(scene) {
   });
 
   // ===== Nhà thờ Đức Bà: gạch đỏ, hai tháp chuông, tượng Đức Mẹ giữa quảng trường =====
-  place('ducba', 0, g => {
+  place('ducba', 0, gg => {
+    const g = new THREE.Group(); gg.add(g); // bản dựng bằng code: hiện trong lúc tải model (hoặc khi tải lỗi)
     const br = { brick: true, base: '#b35a3a', win: '#2a2a36', frame: '#e8d5b0', arch: true, ix: .28, iy: .15, lit: .6, roof: '#9a4a30', sp: 4, fh: 4.5 };
     bld(g, 20, 17, 36, 0, 0, 0, Object.assign({ cw: 5, cd: 9, ch: 36 }, br)); gable(g, 21.5, 37.5, 6.5, '#8a3f2e', 0, 17, 0);
     [-1, 1].forEach(s => {
@@ -34,8 +36,10 @@ export function buildPlaces(scene) {
     mesh(g, new THREE.CircleGeometry(2.3, 20), new THREE.MeshBasicMaterial({ color: '#e8d9b0' }), 0, 15, 19.55);
     mesh(g, new THREE.TorusGeometry(2.4, .25, 6, 20), plain('#7a4a30'), 0, 15, 19.55);
     box(g, 3.6, 6, .4, 0, 0, 19.55, '#2b2220');
-    cyl(g, 1.7, 2, 1.8, 0, 0, 34, '#d8d2c4', 12); cyl(g, .9, .1, 4.2, 0, 1.8, 34, '#f4f1e8', 10); mesh(g, new THREE.SphereGeometry(.5, 8, 6), plain('#f4f1e8'), 0, 6.3, 34);
-    addRectG(g, -14, 14, -18, 20); addCircle(g.position.x, g.position.z + 34, 2.4);
+    // model Nhà thờ Đức Bà: 3DLabTools (3DLabTools Original Content License), đã giảm lưới và nén cho game này
+    new GLTFLoader().load('assets/nha-tho-duc-ba.glb', gl => { const o = gl.scene; o.scale.setScalar(40); o.position.z = -2; o.traverse(m => { if (m.isMesh) { const t = m.material; if (t.map) t.map.anisotropy = 8; m.material = new THREE.MeshLambertMaterial({ color: new THREE.Color(1.3, 1.3, 1.3), map: t.map, normalMap: matchMedia('(pointer:coarse)').matches ? null : t.normalMap, emissiveMap: t.map, emissive: 0x7a4a26, emissiveIntensity: 0 }); winMats.push(m.material); m.castShadow = false; m.receiveShadow = true; } }); o.name = 'church'; gg.add(o); const sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); /* bóng đổ bằng khối đơn giản cho nhẹ */ [[15, 17, 34, 0, 8.5, -3], [28, 13, 9, 0, 6.5, -14], [6, 24, 6, -6.4, 12, 14], [6, 24, 6, 6.4, 12, 14]].forEach(b => { const m = new THREE.Mesh(new THREE.BoxGeometry(b[0], b[1], b[2]), sm); m.position.set(b[3], b[4], b[5]); m.castShadow = true; gg.add(m); }); [-6.4, 6.4].forEach(x => { const m = new THREE.Mesh(new THREE.ConeGeometry(3.6, 11, 4), sm); m.position.set(x, 29.5, 14); m.castShadow = true; gg.add(m); }); gg.remove(g); g.traverse(m => m.geometry && m.geometry.dispose()); onLoad && onLoad(); }, undefined, () => {});
+    cyl(gg, 1.7, 2, 1.8, 0, 0, 34, '#d8d2c4', 12); cyl(gg, .42, 1.0, 4.2, 0, 1.8, 34, '#f4f1e8', 10); mesh(gg, new THREE.SphereGeometry(.5, 8, 6), plain('#f4f1e8'), 0, 6.3, 34);
+    addRectG(gg, -11.5, 11.5, -22, 18); addRectG(gg, -16, 16, -21, -7); addCircle(gg.position.x, gg.position.z + 34, 2.4);
   });
 
   // ===== Bưu điện Thành phố: mặt tiền màu kem, cửa sổ vòm, đồng hồ; quay về phía nhà thờ =====

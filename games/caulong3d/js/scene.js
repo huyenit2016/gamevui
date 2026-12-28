@@ -7,17 +7,17 @@ import { Rig, clonePose, mix } from './rig.js';
 const A = 'assets/';
 export async function createScene(canvas, opts, progress) {
   const low = opts.q === 'low', R = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 1.75)); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = !low; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.5 : 1.75)); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = !low; R.shadowMap.type = THREE.PCFSoftShadowMap;
   const S = new THREE.Scene(); S.background = new THREE.Color('#03130f'); S.fog = new THREE.Fog('#03130f', 19, 44);
   const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
   const cam = new THREE.PerspectiveCamera(46, 16 / 9, .1, 80);
   S.add(new THREE.HemisphereLight('#eafff4', '#0b4a3a', .6));
   const sun = new THREE.DirectionalLight('#fff2e0', 1.6); sun.position.set(3, 11, 4); sun.castShadow = !low; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 9, bottom: -9, near: 3, far: 22 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; S.add(sun);
   const rim = new THREE.DirectionalLight('#ffe2a6', 1.5); rim.position.set(-7, 6, -8); S.add(rim); const rim2 = new THREE.DirectionalLight('#9dffe0', .9); rim2.position.set(8, 5, 7); S.add(rim2);
-  let done = 0; const tick = v => { progress && progress(++done / 6); return v; };
+  let done = 0; const tick = v => { progress && progress(++done / 10); return v; };
   try { await Promise.all([document.fonts.load('italic 800 92px Barlow', 'CẦU'), document.fonts.load('italic 800 92px Barlow', 'OMNI')]); } catch (e) {}
   const L = new GLTFLoader(), tex = new THREE.TextureLoader();
-  const [ath, arena, fan, shut, floorT, poses] = await Promise.all([L.loadAsync(A + 'athlete.glb').then(tick), L.loadAsync(A + 'arena.glb').then(tick), L.loadAsync(A + 'fan.glb').then(tick), L.loadAsync(A + 'shuttle.glb').then(tick), tex.loadAsync(A + 'floor.webp').then(tick), fetch('js/poses.json').then(r => r.json()).then(tick)]);
+  const PN = [0, 1, 2, 3], [people, racket, arena, fan, shut, floorT, poses] = await Promise.all([Promise.all(PN.map(i => L.loadAsync(A + `p${i}.glb`).then(tick))), L.loadAsync(A + 'racket.glb').then(tick), L.loadAsync(A + 'arena.glb').then(tick), L.loadAsync(A + 'fan.glb').then(tick), L.loadAsync(A + 'shuttle.glb').then(tick), tex.loadAsync(A + 'floor.webp').then(tick), fetch('js/poses.json').then(r => r.json()).then(tick)]);
   floorT.colorSpace = THREE.SRGBColorSpace; floorT.anisotropy = 8;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 24), new THREE.MeshBasicMaterial({ map: floorT, toneMapped: false, color: '#e8e8e8' })); floor.rotation.x = -Math.PI / 2; S.add(floor);
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(14, 20), new THREE.ShadowMaterial({ opacity: .38 })); sh.rotation.x = -Math.PI / 2; sh.position.y = .004; sh.receiveShadow = true; S.add(sh);
@@ -47,14 +47,15 @@ export async function createScene(canvas, opts, progress) {
   const place = (t, cheer) => { base.forEach((s, i) => { D.position.set(s.p[0], s.p[1] + (cheer > 0 ? Math.max(0, Math.sin(t * 9 + s.ph)) * .16 * cheer : 0), s.p[2]); D.rotation.y = s.p[3]; D.updateMatrix(); fans.forEach(f => f.setMatrixAt(i, D.matrix)); }); fans.forEach(f => { f.instanceMatrix.needsUpdate = true; }); };
   place(0, 0); fans.forEach(f => { if (f.userData.cloth) { base.forEach((s, i) => f.setColorAt(i, col.set(s.c).multiplyScalar(.42 - .05 * ((s.p[1] - .2) / .45)))); f.instanceColor.needsUpdate = true; } });
   // vận động viên
-  const player = (colors, female) => {
-    const g = skClone(ath.scene), mats = {};
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; const n = o.material.name; if (!mats[n]) { mats[n] = o.material.clone(); if (colors[n]) mats[n].color.set(colors[n]); mats[n].envMapIntensity = .7; } o.material = mats[n]; } });
-    const hide = female ? ['hair_short', 'pants'] : ['hair_long', 'hband', 'skirt']; g.children.slice().forEach(c => c.traverse(o => { if (hide.some(h => o.name.startsWith(h))) o.visible = false; }));
+  people.forEach(p => p.scene.traverse(o => { if (o.isMesh) { const m = o.material; m.envMapIntensity = .55; if (m.map) m.map.anisotropy = low ? 2 : 8; if (low) { m.normalMap = null; m.needsUpdate = true; } } }));
+  const player = (look, frame) => {
+    const g = skClone(people[look].scene), fm = [];
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
+    const rk = racket.scene.clone(true); rk.traverse(o => { if (o.isMesh) { o.castShadow = true; if (o.material.name === 'frame') { o.material = o.material.clone(); o.material.color.set(frame); fm.push(o.material); } } });
     const wrap = new THREE.Group(); wrap.add(g); S.add(wrap);
-    const rig = new Rig(g), cur = clonePose(poses.ready); rig.apply(cur);
+    const rig = new Rig(g); rig.grip.add(rk); const cur = clonePose(poses.ready); rig.apply(cur);
     const full = n => Object.assign({}, poses.ready, poses[n]), P = Object.fromEntries(Object.keys(poses).map(n => [n, full(n)]));
-    return { wrap, g, rig, cur, P, mats, female, apply(target, k) { mix(cur, target, k, cur); rig.apply(cur); }, dispose() { S.remove(wrap); Object.values(mats).forEach(m => m.dispose()); } };
+    return { wrap, g, rig, cur, P, look, apply(target, k) { mix(cur, target, k, cur); rig.apply(cur); }, dispose() { S.remove(wrap); fm.forEach(m => m.dispose()); } };
   };
   // quả cầu (phóng to 1,8 lần cho dễ nhìn) + vệt bay + bóng + vòng điểm rơi
   const shuttle = new THREE.Group(), sm = shut.scene; sm.scale.setScalar(2.5); sm.rotation.x = 0; shuttle.add(sm); S.add(shuttle);

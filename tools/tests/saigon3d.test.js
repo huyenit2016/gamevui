@@ -44,6 +44,7 @@ const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applicati
   await tp(A, 176, 30); await A.evaluate(() => { SG.cam.yaw = -Math.PI / 2; }); await A.keyboard.down('w'); await A.waitForFunction(() => SG.P.pos.x > 180, null, { timeout: 40000 }).catch(() => {}); await A.waitForTimeout(1500); await A.keyboard.up('w');
   ok('không đi xuống sông ngoài bến', await A.evaluate(() => SG.P.pos.x) <= 181.1);
   // check-in
+  await A.waitForFunction(() => SG.scene.getObjectByName('church'), null, { timeout: 30000 }).catch(() => {}); ok('Nhà thờ Đức Bà: nạp model thật, đặt sát đất, đúng cỡ', await A.evaluate(() => { const o = SG.scene.getObjectByName('church'); if (!o) return false; o.updateMatrixWorld(true); let lo = 9, hi = 0; o.traverse(m => { if (m.isMesh) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); lo = Math.min(lo, b.min.y); hi = Math.max(hi, b.max.y); } }); return Math.abs(lo) < .5 && hi > 30 && hi < 45; }));
   await tpl(A, 'benthanh'); ok('đến Chợ Bến Thành: hiện nút Check-in/Tìm hiểu/Hỏi đáp', (await A.evaluate(() => SG.state().cur)) === 'benthanh' && await A.isVisible('#bCheck') && await A.isVisible('#bInfo') && await A.isVisible('#bQuiz'));
   ok('tiêu đề vị trí', /Bến Thành/.test(await A.textContent('#loc')));
   await A.click('#bCheck'); await A.waitForTimeout(300);
@@ -92,7 +93,7 @@ const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applicati
   await A.waitForFunction(() => SG.R.size >= 1, null, { timeout: 15000 }).catch(() => {}); await B.waitForFunction(() => SG.R.size >= 1, null, { timeout: 15000 }).catch(() => {});
   ok('online: hai người thấy nhau', await A.evaluate(() => SG.R.size) === 1 && await B.evaluate(() => SG.R.size) === 1 && /Online · 2/.test(await A.textContent('#net')));
   const pl = Object.values((hub.tree.saigon || {}).players || {}); ok('máy chủ có 2 bản ghi hiện diện hợp lệ', pl.length === 2 && pl.every(v => typeof v.x === 'number' && typeof v.av === 'string' && v.av.split(',').length === 7 && v.n));
-  await tp(B, 100, 5); await A.waitForFunction(() => [...SG.R.values()][0].tx > 60, null, { timeout: 20000 }).catch(() => {}); await A.waitForTimeout(2500); const rb = await A.evaluate(() => { const r = [...SG.R.values()][0]; return [r.name, +r.pos.x.toFixed(0), +r.pos.z.toFixed(0)]; });
+  await tp(B, 100, 5); await A.waitForFunction(() => [...SG.R.values()][0].tx > 60, null, { timeout: 20000 }).catch(() => {}); await A.waitForFunction(() => Math.abs([...SG.R.values()][0].pos.x - 100) < 7, null, { timeout: 25000 }).catch(() => {}); const rb = await A.evaluate(() => { const r = [...SG.R.values()][0]; return [r.name, +r.pos.x.toFixed(0), +r.pos.z.toFixed(0)]; });
   ok('thấy vị trí và tên của người kia', rb[0] === 'Bảo' && Math.abs(rb[1] - 100) < 8 && Math.abs(rb[2] - 5) < 8, JSON.stringify(rb));
   await B.click('#acts [data-e="cheer"]'); await A.waitForFunction(() => [...SG.R.values()][0].e === 'cheer', null, { timeout: 5000 }).catch(() => {}); ok('thấy cử chỉ của người kia', await A.evaluate(() => [...SG.R.values()][0].e) === 'cheer');
   await A.click('#bar [data-b="friends"]'); ok('danh sách bạn bè có Bảo', /Bảo/.test(await A.textContent('#pb')) && /Đang online: 2/.test(await A.textContent('#pb'))); await A.click('#px');
@@ -109,21 +110,22 @@ const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applicati
   ok('bản ghi hiện diện quá hạn bị dọn', !hub.tree.saigon.players.ma);
   // người kia thoát → biến mất
   await B.context().close(); await A.waitForFunction(() => SG.R.size === 0, null, { timeout: 8000 }).catch(() => {}); ok('người kia thoát → biến khỏi cảnh', await A.evaluate(() => SG.R.size) === 0);
-  const fr = await A.evaluate(() => SG.state().frames); await A.waitForTimeout(1500); ok('vòng lặp 3D vẫn chạy', await A.evaluate(f => SG.state().frames - f, fr) > 5);
+  const fr = await A.evaluate(() => SG.state().frames); await A.waitForFunction(f => SG.state().frames - f > 5, fr, { timeout: 20000 }).catch(() => {}); ok('vòng lặp 3D vẫn chạy', await A.evaluate(f => SG.state().frames - f, fr) > 5);
 
   // ===== điện thoại: bố cục + cần ảo =====
+  await A.context().close(); // máy test không có GPU: đóng cửa sổ cũ cho nhẹ
   const M = await mk('m', { w: 390, h: 844, touch: true }); await start(M, 'Lan'); await M.click('#avOk'); await M.waitForTimeout(300); await M.click('#pb [data-a="s"]').catch(() => {});
   const lay = await M.evaluate(() => ({ ov: document.documentElement.scrollWidth - innerWidth, bar: [...document.querySelectorAll('#bar button')].map(b => b.getBoundingClientRect()).every(r => r.left >= 0 && r.right <= innerWidth && r.width >= 30), acts: document.getElementById('acts').getBoundingClientRect().right <= innerWidth }));
   ok('điện thoại: không tràn ngang, thanh biểu tượng vừa màn hình', lay.ov <= 1 && lay.bar && lay.acts, JSON.stringify(lay));
   const mx0 = await M.evaluate(() => [SG.P.pos.x, SG.P.pos.z]);
   await M.evaluate(() => { const c = document.getElementById('c'), o = { pointerId: 7, pointerType: 'touch', bubbles: true, isPrimary: true }; c.dispatchEvent(new PointerEvent('pointerdown', Object.assign({ clientX: 100, clientY: 600 }, o))); c.dispatchEvent(new PointerEvent('pointermove', Object.assign({ clientX: 100, clientY: 540 }, o))); });
-  await M.waitForTimeout(1200); const mx1 = await M.evaluate(() => [SG.P.pos.x, SG.P.pos.z]); ok('điện thoại: cần ảo kéo lên → đi tới', Math.hypot(mx1[0] - mx0[0], mx1[1] - mx0[1]) > 2, JSON.stringify([mx0, mx1]));
+  await M.waitForFunction(m => Math.hypot(SG.P.pos.x - m[0], SG.P.pos.z - m[1]) > 2, mx0, { timeout: 15000 }).catch(() => {}); const mx1 = await M.evaluate(() => [SG.P.pos.x, SG.P.pos.z]); ok('điện thoại: cần ảo kéo lên → đi tới', Math.hypot(mx1[0] - mx0[0], mx1[1] - mx0[1]) > 2, JSON.stringify([mx0, mx1]));
   await M.evaluate(() => { const c = document.getElementById('c'); c.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, pointerType: 'touch', bubbles: true })); });
   await M.evaluate(() => SG.Net.fail(new Error('permission_denied'))); await M.waitForTimeout(300); ok('máy chủ từ chối (Rules chưa cập nhật) → báo chơi một mình, không giả online', /một mình/.test(await M.textContent('#net')) && !(await M.evaluate(() => SG.Net.on)));
   await M.click('#bar [data-b="passport"]'); ok('điện thoại: bảng hộ chiếu vừa màn hình', await M.evaluate(() => { const r = document.querySelector('#panel .sheet').getBoundingClientRect(); return r.right <= innerWidth + 1 && r.left >= -1; })); await M.click('#px');
 
   // ===== offline (không có máy chủ) =====
-  const O = await mk('o', { hub: false }); await start(O, 'Một mình'); await O.click('#avOk'); await O.waitForTimeout(300); await O.click('#pb [data-a="s"]').catch(() => {}); await O.waitForTimeout(500);
+  await M.context().close(); const O = await mk('o', { hub: false }); await start(O, 'Một mình'); await O.click('#avOk'); await O.waitForTimeout(300); await O.click('#pb [data-a="s"]').catch(() => {}); await O.waitForTimeout(500);
   ok('offline: báo chơi một mình, game vẫn chạy', /một mình/.test(await O.textContent('#net')) && (await O.evaluate(() => SG.state().frames)) > 3);
   await O.click('#bar [data-b="chat"]'); await O.fill('#chi', 'Xin chào'); await O.click('#chf button'); ok('offline: chat chỉ hiện cho mình', await O.evaluate(() => SG.chat.length) === 1); await O.click('#px');
   await O.click('#bar [data-b="rank"]'); await O.waitForTimeout(300); ok('offline: xếp hạng báo cần kết nối', /kết nối/.test(await O.textContent('#pb'))); await O.click('#px');

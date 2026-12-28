@@ -54,7 +54,7 @@ export function buildWorld(scene) {
   const paving = (x0, x1, z0, z1) => { const t = tiles.clone(); t.repeat.set((x1 - x0) / 6, (z1 - z0) / 6); t.needsUpdate = true; flat(x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2, new THREE.MeshLambertMaterial({ map: t, depthWrite: false }), 1.2); };
   paving(18, 163, -22, 22); paving(-148, -92, -80, -50); paving(-66, -10, 48, 72); paving(78, 134, 20, 46); paving(176, 284, -176, -124); paving(150, 168, 96, 140);
   // ---------- địa danh ----------
-  buildPlaces(scene);
+  buildPlaces(scene, () => W.setTime(W.timeH));
   // ---------- cây, đèn đường, ghế ----------
   const nearRoad = (x, z, pad) => { for (const [x1, z1, x2, z2] of ROADS) { const cx = Math.max(Math.min(x1, x2), Math.min(x, Math.max(x1, x2))), cz = Math.max(Math.min(z1, z2), Math.min(z, Math.max(z1, z2))); if (Math.hypot(x - cx, z - cz) < pad) return true; } return false; };
   const blocked = (x, z, pad) => { for (const b of COL.rects) if (x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad) return true; for (const c of COL.circles) if (Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; for (const l of LM) if (Math.hypot(x - l.fx, z - l.fz) < 9) return true; if (x > 176 && z > -104) return true; return false; };

@@ -7,9 +7,9 @@ import { side, fly, at, strike, serve, serveSpot, judge, winnerOf, resolveShot, 
 import { clonePose } from './rig.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const store = { get(k, d) { try { const v = localStorage.getItem('gv_cl_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('gv_cl_' + k, JSON.stringify(v)); } catch (e) {} } };
-export const LOOKS = [
-  { n: 'Đỏ lửa', f: 0, c: { shirt: '#e8313f', shorts: '#1b2340' } }, { n: 'Xanh biển', f: 0, c: { shirt: '#1e6bff', shorts: '#0f172a', sole: '#22d3ee', frame: '#f59e0b', skin: '#c98d63', hair: '#120d0c' } },
-  { n: 'Hồng neon', f: 1, c: { shirt: '#ec4899', shorts: '#3b0764', sole: '#f9a8d4', frame: '#f472b6', hair: '#5a2d18', skin: '#f0c3a2' } }, { n: 'Ngọc bích', f: 1, c: { shirt: '#10b981', shorts: '#f8fafc', trim: '#064e3b', frame: '#a78bfa', skin: '#d79c74', hair: '#15100f' } }];
+export const LOOKS = [ // model: 3DLabTools (3DLabTools Original Content License)
+  { n: 'Hùng', c: { shirt: '#d8232f', frame: '#19d3c5' } }, { n: 'Minh', c: { shirt: '#2563c9', frame: '#f59e0b' } },
+  { n: 'Linh', c: { shirt: '#d9568f', frame: '#f472b6' } }, { n: 'Thảo', c: { shirt: '#12936a', frame: '#a78bfa' } }];
 const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f\u202a-\u202e]/g, '').trim().slice(0, 16);
 const touch = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('touch');
 const cfg = { name: cleanName(store.get('name', '')) || cleanName((() => { try { return JSON.parse(localStorage.getItem('gv_lo_name')); } catch (e) { return ''; } })()), look: store.get('look', 0) % 4, level: store.get('level', 1) % 3, to: store.get('to', 11) === 21 ? 21 : 11, assist: store.get('assist', true), sound: store.get('sound', true), q: new URLSearchParams(location.search).get('q') || store.get('q', touch ? 'low' : 'high') };
@@ -24,7 +24,7 @@ const banner = (t, sub, cls) => { const e = $('#banner'); e.className = 'on ' + 
 
 /* ---------- nhân vật trên sân ---------- */
 function mkPlayer(i, look) {
-  const L = LOOKS[look], v = V.player(L.c, !!L.f), s = side(i);
+  const L = LOOKS[look], v = V.player(look, L.c.frame), s = side(i);
   return Object.assign(v, { i, look, x: 0, z: s * 3.6, vx: 0, vz: 0, yaw: i === 0 ? Math.PI : 0, sw: null, phase: 0, jump: 0, target: clonePose(v.P.ready), ring: V.ring(M.me === i ? '#ffc928' : '#f3f7ee') });
 }
 const dropPlayers = () => { if (M && M.p) M.p.forEach(p => { p.dispose(); V.S.remove(p.ring); }); };
@@ -106,7 +106,7 @@ function point(winner, reason, score) {
   M.score = score || M.score.map((v, i) => v + (i === winner ? 1 : 0)); M.server = winner; M.lastWinner = winner; M.state = 'point'; M.clockPoint = clock; M.swingReq = null; V.mark.visible = false; hud();
   const mine = winner === M.me, rally = M.hits; cheer = rally > 5 ? 1 : .6; audio.cheer(cheer); audio.whistle();
   const w = winnerOf(M.score, M.to);
-  if (w !== null) { M.state = 'over'; M.winner = w; setTimeout(() => M && M.state === 'over' && endScreen(), manual ? 0 : 1400); (w === M.me ? audio.win : audio.lose)(); banner(w === M.me ? 'CHIẾN THẮNG!' : 'THUA CUỘC', `${M.score[M.me]} – ${M.score[1 - M.me]}`, w === M.me ? 'good' : 'bad'); }
+  if (w !== null) { M.state = 'over'; M.winner = w; hud(); setTimeout(() => M && M.state === 'over' && endScreen(), manual ? 0 : 1400); (w === M.me ? audio.win : audio.lose)(); banner(w === M.me ? 'CHIẾN THẮNG!' : 'THUA CUỘC', `${M.score[M.me]} – ${M.score[1 - M.me]}`, w === M.me ? 'good' : 'bad'); }
   else banner(mine ? 'GHI ĐIỂM!' : 'MẤT ĐIỂM', reason + (rally > 4 ? ` · pha cầu ${rally} chạm` : ''), mine ? 'good' : 'bad');
 }
 function land() { // cầu chạm đất
@@ -177,10 +177,10 @@ function update(dt) {
 function draw(dt) {
   const cam = V.cam, W = innerWidth, H = innerHeight, port = W < H;
   if (M) {
-    const s = side(M.me), p = M.p[M.me], fx = p.x * .28;
-    const fov = port ? Math.min(78, 2 * Math.atan(Math.tan(.29) / (W / H)) * 180 / Math.PI) : Math.max(40, Math.min(58, 2 * Math.atan(Math.tan(.6) / (W / H)) * 180 / Math.PI));
+    const s = side(M.me), p = M.p[M.me], fx = p.x * (port ? .5 : .28);
+    const fov = port ? Math.min(74, 2 * Math.atan(Math.tan(.243) / (W / H)) * 180 / Math.PI) : Math.max(40, Math.min(58, 2 * Math.atan(Math.tan(.6) / (W / H)) * 180 / Math.PI));
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
-    cam.position.set(fx, port ? 7.6 : 6.3, s * (port ? 14.4 : 13.1)); cam.lookAt(fx * .7, 0, s * (port ? .2 : 1.1));
+    cam.position.set(fx, port ? 6.5 : 6.3, s * (port ? 14 : 13.1)); cam.lookAt(fx * (port ? .85 : .7), 0, s * (port ? 1.1 : 1.1));
     let q, v = null, hot = false;
     if (M.state === 'serve') { const sv = M.p[M.server], f = sv.i === 0 ? -1 : 1; q = { x: sv.x + f * .12, y: 1.05, z: sv.z + f * .45 }; v = { x: 0, y: -1, z: 0 }; }
     else { const sh = M.shot, t = Math.min(sh.dur, (clock - sh.t0) * sh.scale); q = at(sh.path, t); const q2 = at(sh.path, Math.min(sh.dur, t + .03)); if (t < sh.dur) v = { x: q2.x - q.x, y: q2.y - q.y, z: q2.z - q.z }; hot = sh.type === 'smash'; }
