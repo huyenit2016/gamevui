@@ -10,20 +10,20 @@ def court_lines(m, y=.001):
     return L
 def floor():
     s = reset(); s.view_settings.view_transform = 'Standard'; bg = s.world.node_tree.nodes['Background'] if s.world.use_nodes else None
-    if bg: bg.inputs[0].default_value = srgb('#3a4560'); bg.inputs[1].default_value = .55
-    gbox('outer', 0, -.06, 0, 16, .1, 24, mat('outer', '#14283f', .42)); gbox('mat', 0, -.0495, 0, 7.6, .1, 15.6, mat('mat', '#127a5a', .36))
+    if bg: bg.inputs[0].default_value = srgb('#1f4a44'); bg.inputs[1].default_value = .4
+    gbox('outer', 0, -.06, 0, 16, .1, 24, mat('outer', '#08435c', 1, Specular_IOR_Level=0)); gbox('mat', 0, -.0495, 0, 7.6, .1, 15.6, mat('mat', '#0f8a60', .34))
     court_lines(mat('line', '#e9efe9', .35))
     for x in (-3.08, 3.08): tube('post', [(Y(x, 0, 0), .03, .03), (Y(x, 1.55, 0), .03, .03)], mat('p', '#222222', .5), 10, 1)
     n = box('netsh', Y(0, 1.14, 0), (6.1, .002, .76), mat('nt', '#101010', 1, Alpha=.35))
     for x in (-3.4, 3.4):
-        for z in (-4.6, 0, 4.6): area((x * 1.5, -z, 7), (x * .2, -z, 0), 2.2, 260, '#fff4e4')
+        for z in (-4.6, 0, 4.6): area((x * 1.5, -z, 7), (x * .2, -z, 0), 1.6, 330, '#fff4e4')
     area((0, 0, 9), (0, 0, 0), 9, 260, '#dfe8ff')
     c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = 24; o = bpy.data.objects.new('cam', c); bpy.context.collection.objects.link(o); o.location = (0, 0, 20); o.rotation_euler = (0, 0, 0); s.camera = o
-    render(TMP + '/floor.png', 1024, 1536, 48)
+    render(TMP + '/floor.png', 1024, 1536, 24)
     from PIL import Image
     Image.open(TMP + '/floor.png').convert('RGB').save(OUT + '/floor.webp', quality=84); print('XUẤT floor.webp', os.path.getsize(OUT + '/floor.webp') // 1024, 'KB')
 def hall():
-    reset(); conc = mat('concrete', '#232a3b', .9); riser = mat('riser', '#2d3650', .85); seatA = mat('seatA', '#d6334a', .5); seatB = mat('seatB', '#2456c9', .5); steel = mat('steel', '#59627a', .35, .8); white = mat('paint', '#e8ecf4', .5); lamp = mat('lamp', '#fff1cf', .4, emit=6); wall = mat('wall', '#141a2b', .95); wood = mat('wood', '#8a5a32', .5); dark = mat('dk', '#10131c', .6)
+    reset(); conc = mat('concrete', '#12302b', .9); riser = mat('riser', '#183b35', .85); seatA = mat('seatA', '#14785a', .5); seatB = mat('seatB', '#0f5672', .5); steel = mat('steel', '#59627a', .35, .8); white = mat('paint', '#e8ecf4', .5); lamp = mat('lamp', '#fff1cf', .4, emit=6); wall = mat('wall', '#0a211d', .95); wood = mat('wood', '#8a5a32', .5); dark = mat('dk', '#10131c', .6)
     O = []
     def stand(side, along, dist, n):  # side: trục mặt khán đài ('x' hai bên, 'z' cuối sân)
         for r in range(6):
@@ -54,7 +54,7 @@ def hall():
     # băng ghế huấn luyện viên + túi vợt
     for z in (-3.4, 3.4):
         O += [gbox('bench', 4.35, .45, z, .5, .09, 1.5, seatB, .03), gbox('bl', 4.35, .21, z - .65, .4, .42, .07, steel), gbox('bl', 4.35, .21, z + .65, .4, .42, .07, steel)]
-        O.append(tube('bag', [(Y(4.3, .14, z + 1.1), .12, .13), (Y(4.3, .15, z + 1.45), .16, .15), (Y(4.3, .13, z + 1.9), .08, .09)], seatA, 14))
+        O.append(tube('bag', [(Y(4.3, .14, z + 1.1), .12, .13), (Y(4.3, .15, z + 1.45), .16, .15), (Y(4.3, .13, z + 1.9), .08, .09)], mat('bagm', '#d9482f', .5), 14))
         O.append(tube('bottle', [(Y(4.3, .5, z + .2), .045, .045), (Y(4.3, .72, z + .2), .042, .042), (Y(4.3, .76, z + .2), .02, .02)], mat('water', '#7fd4ff', .1), 12, 2))
     # giàn đèn trần
     for x in (-5, 5):

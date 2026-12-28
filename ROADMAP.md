@@ -140,6 +140,7 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 - [ ] Mô hình người quang thực (GLB), nhân viên phụ, khách đặt qua app giao hàng, sự kiện cuối tuần, bảng xếp hạng online, thử GPU/điện thoại thật và cân bằng kinh tế.
 
 ## 🏸 Cầu Lông 3D (games/caulong3d)
+- [x] Giao diện bản 2 (12/2026): phong cách truyền hình giải đấu, 4 vận động viên toàn thân dựng bằng Blender, màn VS, bảng điểm có chân dung, tốc độ cú đập, màn kết thúc có cúp + thống kê.
 - [x] Đấu máy 3 mức + online 1–1 (mã sân, ghép nhanh, đấu lại), model Blender, điện thoại.
 - [ ] Thử với Firebase thật / 2 điện thoại thật; cân độ khó máy với người thật.
 - [ ] Đánh đôi, chat/biểu cảm, bảng xếp hạng, model người thật hơn (cần file GLB được phép dùng).

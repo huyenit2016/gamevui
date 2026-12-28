@@ -21,7 +21,7 @@ def make():
         if abs(f.normal.x) > .965 and 1.08 < f.center.z < 1.30: f.material_index = 1
     torso.data.update(); add(torso, ['hips', 'spine', 'chest', 'neck', 'armL', 'armR'], 6)
     add(tube('collar', [((0, .006, 1.478), .064, .056), ((0, .006, 1.497), .054, .048)], trim, 28, 2, False), ['chest', 'neck'])
-    add(tube('neck', [((0, .004, 1.45), .052, .05), ((0, -.006, 1.56), .046, .046), ((0, -.01, 1.60), .05, .05)], skin, 20), ['chest', 'neck', 'head'], 6)
+    add(tube('neck', [((0, .004, 1.45), .052, .05), ((0, -.006, 1.545), .050, .049), ((0, -.008, 1.60), .053, .052)], skin, 20), ['chest', 'neck', 'head'], 6)
     add(tube('hipsw', [((0, .006, .86), .10, .075), ((0, .008, .93), .145, .106), ((0, .006, 1.03), .140, .104), ((0, .005, 1.085), .128, .093)], shorts, 36, 5), ['hips', 'spine'], 8)
     for s, k in ((1, 'L'), (-1, 'R')):
         X = lambda x, y, z: (s * x, y, z)
@@ -42,6 +42,12 @@ def make():
         so = tube('shoes' + k, [(X(.105, .082, .020), .036, .020), (X(.105, .04, .022), .055, .024), (X(.105, -.05, .018), .052, .019), (X(.105, -.12, .020), .058, .020), (X(.105, -.18, .028), .030, .012)], sole, 20, 5)
         sw = tube('swoosh' + k, [(X(.155, .03, .052), .004, .006), (X(.160, -.03, .062), .004, .012), (X(.150, -.11, .050), .003, .004)], sole, 8)
         add(join([sh, so, sw], 'shoe' + k), ['foot' + k])
+    # váy xếp ly (nữ), mặc ngoài quần
+    sk = tube('skirt', [((0, .006, 1.055), .137, .101), ((0, .007, .99), .160, .120), ((0, .006, .88), .196, .160), ((0, .004, .765), .226, .196)], shorts, 96, 6, False); sk.data.materials.append(trim)
+    for v in sk.data.vertices: d = max(0, 1.04 - v.co.z); a = math.atan2(v.co.x, v.co.y); f = 1 + .20 * d * math.sin(a * 22); v.co.x *= f; v.co.y *= f
+    for f in sk.data.polygons:
+        if f.center.z < .788: f.material_index = 1
+    add(sk, ['hips', 'thighL', 'thighR'], 3)
     # đầu: cằm thon, má, hốc mắt
     def face(p, u):
         q = V(p)
@@ -50,16 +56,18 @@ def make():
         return q
     hz = 1.675; add(sphere('head', (0, -.012, hz), (.098, .108, .128), skin, 48, 36, face), ['head'])
     for s in (-1, 1):
-        add(sphere('eyew%d' % s, (s * .034, -.100, hz + .006), (.0165, .009, .0095), white, 16, 10), ['head']); add(sphere('iris%d' % s, (s * .033, -.1085, hz + .006), (.0075, .003, .0078), iris, 14, 10), ['head']); add(sphere('glint%d' % s, (s * .033 + .003, -.1112, hz + .009), .0018, white, 8, 6), ['head'])
-        add(tube('lid%d' % s, [((s * .016, -.106, hz + .014), .003, .003), ((s * .034, -.110, hz + .019), .004, .004), ((s * .052, -.100, hz + .013), .002, .002)], skin, 8), ['head'])
+        add(sphere('eyew%d' % s, (s * .034, -.100, hz + .006), (.0195, .010, .0122), white, 16, 10), ['head']); add(sphere('iris%d' % s, (s * .033, -.1085, hz + .006), (.0098, .0034, .0104), iris, 14, 10), ['head']); add(sphere('glint%d' % s, (s * .033 + .003, -.1112, hz + .0105), .0026, white, 8, 6), ['head'])
+        add(tube('lid%d' % s, [((s * .016, -.106, hz + .014), .003, .003), ((s * .034, -.110, hz + .0215), .0042, .0038), ((s * .054, -.099, hz + .012), .002, .002)], hair, 8), ['head'])
         add(tube('brow%d' % s, [((s * .013, -.109, hz + .029), .003, .003), ((s * .036, -.110, hz + .037), .0042, .0042), ((s * .060, -.096, hz + .031), .0018, .0018)], hair, 8), ['head'])
         add(sphere('ear%d' % s, (s * .097, -.002, hz - .004), (.012, .022, .032), skin, 16, 12), ['head'])
     add(tube('nose', [((0, -.108, hz + .012), .006, .005), ((0, -.119, hz - .022), .009, .008), ((0, -.116, hz - .032), .012, .007), ((0, -.104, hz - .037), .006, .004)], skin, 14), ['head'])
-    add(tube('lipu', [((-.022, -.099, hz - .056), .002, .002), ((0, -.108, hz - .0535), .0045, .0038), ((.022, -.099, hz - .056), .002, .002)], lip, 10), ['head'])
-    add(tube('lipl', [((-.019, -.098, hz - .059), .002, .002), ((0, -.106, hz - .063), .0052, .0042), ((.019, -.098, hz - .059), .002, .002)], lip, 10), ['head'])
+    grin = mat('grin', '#fbf7f2', .3)  # miệng cười: hàm răng trắng + hai môi cong
+    add(tube('teeth', [((-.026, -.0935, hz - .0525), .002, .002), ((-.013, -.1015, hz - .0585), .003, .0055), ((0, -.1045, hz - .0605), .003, .0065), ((.013, -.1015, hz - .0585), .003, .0055), ((.026, -.0935, hz - .0525), .002, .002)], grin, 10), ['head'])
+    add(tube('lipu', [((-.031, -.0915, hz - .0485), .0016, .0016), ((-.014, -.1035, hz - .0535), .0032, .003), ((0, -.1070, hz - .0545), .0034, .0032), ((.014, -.1035, hz - .0535), .0032, .003), ((.031, -.0915, hz - .0485), .0016, .0016)], lip, 10), ['head'])
+    add(tube('lipl', [((-.030, -.0915, hz - .0495), .0016, .0016), ((-.014, -.1015, hz - .0640), .0034, .0034), ((0, -.1050, hz - .0685), .0040, .0040), ((.014, -.1015, hz - .0640), .0034, .0034), ((.030, -.0915, hz - .0495), .0016, .0016)], lip, 10), ['head'])
     def cap(p, u):
         q = V(p)
-        line = .50 + .12 * abs(u.x) - (1.25 if u.y > .1 else 0) * min(1, (u.y - .1) * 1.6)
+        k = max(0, min(1, (u.y + .42) / .40)); line = .52 - .10 * abs(u.x) - .62 * k - max(0, u.y - .1) * .9  # chân tóc: trán cao, phủ thái dương, ôm gáy
         if u.z < line: q = q * .82
         q *= 1 + .05 * noise.noise(u * 9) + (.035 * math.sin(math.atan2(u.x, u.y + .25) * 38) if u.z > .2 else 0)
         return q
@@ -69,6 +77,9 @@ def make():
     tail = tube('htail', [((0, .115, hz + .065), .032, .032), ((0, .165, hz + .02), .042, .038), ((0, .17, hz - .08), .036, .028), ((0, .15, hz - .19), .012, .01)], hair, 20)
     band = tube('hband', [((0, -.006, hz + .057), .1085, .1195), ((0, -.006, hz + .084), .0965, .107)], trim, 40, 2, False)
     add(join([lc, bun, tail], 'hair_long'), ['head']); add(band, ['head'])
+    for o in parts:  # đầu to hơn một chút, cổ ngắn lại cho cân đối
+        if [g.name for g in o.vertex_groups] == ['head']:
+            for v in o.data.vertices: v.co = V((0, -.01, 1.55)) + (v.co - V((0, -.01, 1.55))) * 1.17 - V((0, 0, .030))
     # vợt: cán, thân carbon, khung bầu dục, lưới đan
     grip = mat('grip', '#f2f2f2', .85); frame = mat('frame', '#19d3c5', .25, .6); shaft = mat('shaft', '#20242c', .2, .8); string = mat('string', '#f6ffd0', .4, emit=.15)
     z = 1.40; x0 = -.775; rp = []
@@ -89,7 +100,8 @@ def make():
         e = arm.edit_bones.new(n); e.head = h; e.tail = t; e.parent = arm.edit_bones[par] if par else None
     bpy.ops.object.mode_set(mode='OBJECT')
     # gộp theo nhóm để ít lượt vẽ: thân (mọi thứ), hai kiểu tóc và băng đầu riêng
-    keep = {'hair_short', 'hair_long', 'hband'}; extra = [o for o in parts if o.name in keep]; body = join([o for o in parts if o.name not in keep], 'body'); meshes = [body] + extra
+    keep = {'hair_short', 'hair_long', 'hband', 'skirt'}; kind = lambda o: 'x' if o.name.split('.')[0] in keep else 'pants' if o.name.startswith(('short', 'stripe')) else 'body'; G = {k: [o for o in parts if kind(o) == k] for k in ('x', 'pants', 'body')}
+    meshes = [join(G['body'], 'body'), join(G['pants'], 'pants')] + G['x']  # nam: quần; nữ: váy
     for o in meshes: o.parent = ro; m = o.modifiers.new('arm', 'ARMATURE'); m.object = ro
     return ro, meshes
 if __name__ == '__main__':

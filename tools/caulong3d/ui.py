@@ -3,41 +3,59 @@ import sys; sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from kit import *
 from studio import player
 from PIL import Image
-LOOKS = [({'shirt': '#e8313f', 'shorts': '#1b2340'}, False), ({'shirt': '#1e6bff', 'shorts': '#0f172a', 'sole': '#22d3ee', 'frame': '#f59e0b'}, False),
-         ({'shirt': '#ec4899', 'shorts': '#3b0764', 'sole': '#f9a8d4', 'frame': '#f472b6', 'hair': '#3a1d12'}, True), ({'shirt': '#10b981', 'shorts': '#f8fafc', 'trim': '#064e3b', 'frame': '#a78bfa'}, True)]
+LOOKS = [({'shirt': '#e8313f', 'shorts': '#1b2340'}, False), ({'shirt': '#1e6bff', 'shorts': '#0f172a', 'sole': '#22d3ee', 'frame': '#f59e0b', 'skin': '#c98d63', 'hair': '#120d0c'}, False),
+         ({'shirt': '#ec4899', 'shorts': '#3b0764', 'sole': '#f9a8d4', 'frame': '#f472b6', 'hair': '#5a2d18', 'skin': '#f0c3a2'}, True), ({'shirt': '#10b981', 'shorts': '#f8fafc', 'trim': '#064e3b', 'frame': '#a78bfa', 'skin': '#d79c74', 'hair': '#15100f'}, True)]
 def world(c, k):
     w = bpy.context.scene.world; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = srgb(c); bg.inputs[1].default_value = k
 def save(png, webp, q=86): Image.open(png).save(webp, quality=q); print('XUẤT', os.path.basename(webp), os.path.getsize(webp) // 1024, 'KB')
+def lights(c, k=1):
+    bpy.context.scene.view_settings.look = 'AgX - Punchy'; bpy.context.scene.view_settings.exposure = .25
+    area((-2.4, -3, 3), (0, 0, 1.4), 1.6, 190 * k, '#fff1de'); area((2.6, 1.8, 2.4), (0, 0, 1.4), .9, 260 * k, '#fff3c4'); area((-2.6, 2, 1.8), (0, 0, 1.2), .9, 170 * k, c); area((2.2, -3, .8), (0, 0, 1), 2, 40 * k, '#bfe8d8')
 def looks():
     for i, (c, f) in enumerate(LOOKS):
-        reset(); world('#8fa4d0', .7); ro, meshes = player(str(i), 'idle', (0, 0, 0), math.radians(18), c, f)
-        area((-2, -2.5, 2.6), (0, 0, 1.5), 1.5, 70, '#fff2e2'); area((2.2, 1.2, 2.2), (0, 0, 1.5), 1, 90, c['shirt']); area((2, -2, 1.2), (0, 0, 1.4), 2, 20, '#bcd4ff')
-        camera((0, -2.3, 1.66), (0, 0, 1.58), 105); render(TMP + f'/look{i}.png', 256, 256, 32, True); save(TMP + f'/look{i}.png', OUT + f'/look{i}.webp', 88)
-def hero():
-    s = reset(); world('#101a36', .9)
-    import arena
-    floor = mat('court', '#0f6f52', .22); box('floor', (0, 0, -.06), (60, 60, .1), mat('outer', '#0d1c33', .3)); box('mat', (0, 0, -.009), (7.6, 15.6, .01), floor); arena.court_lines(mat('line', '#e9efe9', .35))
-    a = player('a', 'over0', (.25, .55, .42), math.radians(38), LOOKS[0][0], False); b = player('b', 'fore1', (-1.5, 3.9, 0), math.radians(180 - 14), LOOKS[1][0], False)
-    netm = mat('net', '#05070c', 1); tape = mat('tape', '#f4f6fb', .5)
-    for i in range(-61, 62): box('nv', (i * .05, 2.2, 1.14), (.004, .004, .76), netm)
-    for k in range(16): box('nh', (0, 2.2, .76 + k * .05), (6.1, .004, .004), netm)
-    box('tape', (0, 2.2, 1.524), (6.1, .02, .05), tape)
-    for x in (-3.08, 3.08): tube('post', [((x, 2.2, 0), .03, .03), ((x, 2.2, 1.56), .028, .028)], mat('pm', '#cfd6e6', .3, .8), 12, 1)
-    before = set(bpy.context.scene.objects)
-    bpy.ops.import_scene.gltf(filepath=OUT + '/shuttle.glb')
+        reset(); world('#8fb4a8', .55); player(str(i), 'idle', (0, 0, 0), math.radians((24, -22, 20, -24)[i]), c, f); lights(c['shirt'], .55)
+        camera((-.12, -2.3, 1.62), (.005, 0, 1.60), 140); render(TMP + f'/look{i}.png', 320, 320, 40, True); save(TMP + f'/look{i}.png', OUT + f'/look{i}.webp', 88)
+RES = int(os.environ.get('RES', 1200)); FULL = [('over0', 38, 0), ('fore0', -20, 0), ('over0', -26, 0), ('ready', -30, 0)]
+def full():
+    """4 vận động viên toàn thân, nền trong suốt (menu, giới thiệu trận, màn kết thúc)"""
+    for i in ([int(sys.argv[2])] if len(sys.argv) > 2 else range(4)):
+        c, f = LOOKS[i]; po, yaw, z = FULL[i]; reset(); world('#7fa99c', .5); player(str(i), po, (0, 0, z), math.radians(yaw), c, f); lights(c['shirt'])
+        camera((-.5, -6.2, .8), (0, 0, 1.12), 92); render(TMP + f'/full{i}.png', RES, RES, int(os.environ.get('SPP', 48)), True)
+        im = Image.open(TMP + f'/full{i}.png'); b = im.getbbox(); im = im.crop((b[0], 0, b[2], int(RES * .985))); im.save(OUT + f'/full{i}.webp', quality=86); print('XUẤT full', i, im.size, os.path.getsize(OUT + f'/full{i}.webp') // 1024, 'KB')
+def props():
+    """quả cầu + cúp vàng, nền trong suốt"""
+    reset(); world('#cfe6dc', .8); before = set(bpy.context.scene.objects); bpy.ops.import_scene.gltf(filepath=OUT + '/shuttle.glb')
     for o in set(bpy.context.scene.objects) - before:
-        if o.parent is None: o.scale = (2.4,) * 3; ro = a[0]; pb = ro.pose.bones['handR']; rest = ro.data.bones['handR'].matrix_local; q = ro.matrix_world @ pb.matrix @ rest.inverted() @ V((-1.19, 0, 1.40)); o.location = q + V((-.16, -.12, .16)); o.rotation_mode = 'XYZ'; o.rotation_euler = (math.radians(35), math.radians(-30), 0)
-    seat = [mat('sa', '#a3243a', .5), mat('sb', '#1c3f9c', .5)]
-    import random; random.seed(3)
-    for r in range(5):
-        y = 9.4 + r * .8; z = .5 + r * .45; box('tier', (0, y + .4, z / 2), (22, .8, z), mat('tier', '#171e33', .8))
-        for i in range(-20, 21):
-            if random.random() < .75: m = mat('p%d' % random.randrange(7), ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#e5e7eb', '#a855f7', '#1f2937'][random.randrange(7)], .8); x = i * .5 + random.random() * .1; sphere('pb', (x, y + .3, z + .28), (.17, .12, .28), m, 10, 8); sphere('ph', (x, y + .26, z + .66), .11, mat('ps', '#c98d68', .7), 10, 8)
-    for x in (-7, -2.5, 2.5, 7): box('lamp', (x, 8, 6.3), (1.6, .3, .12), mat('lm', '#fff4d8', .5, emit=14))
-    area((-4, -3, 5), (.2, .5, 1.6), 2.5, 320, '#fff1e0'); area((4.5, 2.5, 3.5), (.2, .5, 1.8), 1.2, 420, '#38bdf8'); area((-4, 4, 3), (0, 1, 1.2), 1.2, 260, '#ff5a7a'); area((0, 4, 7), (0, 5, 0), 6, 420, '#dbe6ff'); area((0, 6, 5), (0, 10, 1), 5, 160, '#cfe0ff')
-    for y, z in ((9, 5.2), (13, 6.1)):
-        for i in range(-6, 7): box('tl', (i * 2.1, y, z), (.9, .2, .12), mat('lm2', '#dce8ff', .5, emit=9))
-        box('truss', (0, y, z + .22), (30, .12, .12), mat('st', '#3a4568', .4, .8))
-    cam = camera((-1.35, -4.9, .92), (-.6, .9, 1.62), 47); cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 5.2; cam.data.dof.aperture_fstop = 1.1
-    render(TMP + '/hero.png', 1600, 900, int(os.environ.get('SPP', 64))); save(TMP + '/hero.png', OUT + '/hero.webp', 84)
+        if o.parent is None: o.scale = (13.5,) * 3; o.rotation_mode = 'XYZ'; o.rotation_euler = (math.radians(38), math.radians(-32), 0); o.location = (-.06, .25, -.26)
+    area((-3, -3, 3), (0, 0, 0), 1.5, 160, '#fff3df'); area((3, 1, 1), (0, 0, 0), 1, 140, '#8ff0cf'); camera((0, -5, 0), (0, 0, 0), 92); render(TMP + '/shuttle.png', 420, 420, 40, True); im = Image.open(TMP + '/shuttle.png'); im.crop(im.getbbox()).save(OUT + '/shuttle.webp', quality=88)
+    reset(); world('#ffe9b8', .55); g = mat('gold', '#ffc02e', .16, 1); base = mat('base', '#0b2a22', .3); P = V
+    tube('cup', [((0, 0, .02), .10, .10), ((0, 0, .06), .30, .30), ((0, 0, .25), .43, .43), ((0, 0, .55), .47, .47), ((0, 0, .80), .50, .50), ((0, 0, .84), .53, .53), ((0, 0, .86), .50, .50), ((0, 0, .80), .46, .46), ((0, 0, .45), .40, .40), ((0, 0, .16), .06, .06)], g, 64, 8)
+    tube('stem', [((0, 0, -.42), .30, .30), ((0, 0, -.36), .27, .27), ((0, 0, -.28), .09, .09), ((0, 0, -.14), .075, .075), ((0, 0, -.10), .13, .13), ((0, 0, -.06), .075, .075), ((0, 0, .06), .12, .12)], g, 48, 6)
+    for s in (-1, 1): tube('h', [((s * .47, 0, .70), .035, .035), ((s * .68, 0, .76), .035, .035), ((s * .78, 0, .56), .035, .035), ((s * .66, 0, .30), .035, .035), ((s * .40, 0, .20), .035, .035)], g, 16, 8)
+    box('b1', (0, 0, -.52), (.78, .78, .2), base, .03); box('b2', (0, 0, -.67), (.95, .95, .12), base, .03); box('pl', (0, -.395, -.52), (.4, .01, .1), g, .004)
+    area((-3, -3, 3), (0, 0, .2), 2, 420, '#fff6e0'); area((3.5, -1, 1), (0, 0, .2), 1, 300, '#ffffff'); area((0, 3, 2), (0, 0, .3), 1.5, 300, '#ffd27a'); area((0, -4, -1), (0, 0, 0), 3, 60, '#7fe0b8')
+    camera((0, -6, 1.1), (0, 0, .09), 100); render(TMP + '/cup.png', 420, 420, 56, True); im = Image.open(TMP + '/cup.png'); im.crop(im.getbbox()).save(OUT + '/cup.webp', quality=90)
+def hero():
+    """nhà thi đấu trống, sâu trường ảnh nông: nền cho mọi màn hình"""
+    reset(); world('#0c2a24', .7); bpy.context.scene.view_settings.look = 'AgX - Punchy'
+    import arena, random; random.seed(3)
+    box('floor', (0, 0, -.06), (60, 60, .1), mat('outer', '#0a3f4f', .22)); box('mat', (0, 0, -.009), (7.6, 15.6, .01), mat('court', '#0d8a62', .20)); arena.court_lines(mat('line', '#f3f7ee', .35))
+    netm = mat('net', '#05070c', 1); tape = mat('tape', '#f4f6fb', .5)
+    for i in range(-61, 62): box('nv', (i * .05, 0, 1.14), (.004, .004, .76), netm)
+    for k in range(16): box('nh', (0, 0, .76 + k * .05), (6.1, .004, .004), netm)
+    box('tape', (0, 0, 1.524), (6.1, .02, .06), tape)
+    for x in (-3.08, 3.08): tube('post', [((x, 0, 0), .03, .03), ((x, 0, 1.56), .028, .028)], mat('pm', '#cfd6e6', .3, .8), 12, 1)
+    P = ['#e9f1e6', '#f2c230', '#0f8f68', '#0c5a78', '#e2553f', '#12352d', '#1a5f4c']
+    for r in range(7):
+        y = 9.6 + r * .8; z = .5 + r * .5; box('tier', (0, y + .4, z / 2), (30, .8, z), mat('tier', '#0b2722', .8))
+        for i in range(-28, 29):
+            if random.random() < .8: k = random.randrange(7); x = i * .5 + random.random() * .12; sphere('pb', (x, y + .3, z + .28), (.17, .12, .28), mat('p%d' % k, P[k], .8), 10, 8); sphere('ph', (x, y + .26, z + .68), .115, mat('ps', '#c98d68', .7), 10, 8)
+    box('led', (0, 9.45, .32), (30, .06, .5), mat('led', '#ffc928', .5, emit=1.6))
+    for y, z in ((4, 6.6), (8, 6.4), (13, 6.9)):
+        for i in range(-5, 6): box('tl', (i * 2.3, y, z), (1.3, .35, .1), mat('lm2', '#f4fff2', .5, emit=26))
+        box('truss', (0, y, z + .25), (34, .12, .12), mat('st', '#2c4a42', .4, .8))
+    for x in (-2.4, 2.4): area((x, -1.5, 7), (x * .4, .5, 0), 1.2, 900, '#fff6e2'); area((x, 5, 7), (x * .4, 4, 0), 1.2, 700, '#e8fff4')
+    area((0, 6, 6.5), (0, 11, 1.5), 6, 420, '#d8fff0')
+    cam = camera((-1.1, -8.6, 1.15), (.1, 3, 1.85), 31); cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 5.4; cam.data.dof.aperture_fstop = .35
+    render(TMP + '/hero.png', 1600, 900, int(os.environ.get('SPP', 48))); save(TMP + '/hero.png', OUT + '/hero.webp', 82)
 if __name__ == '__main__': globals()[sys.argv[1]]()

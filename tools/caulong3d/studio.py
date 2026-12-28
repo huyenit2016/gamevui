@@ -8,7 +8,7 @@ def recolor(ro, meshes, tag, colors, female=False):
             base = m.name.split('.')[0]
             if base in colors:
                 n = mat(base + '.' + tag, colors[base], m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value); o.data.materials[i] = n
-        o.hide_render = (o.name.startswith('hair_short') and female) or ((o.name.startswith('hair_long') or o.name.startswith('hband')) and not female)
+        o.hide_render = (o.name.startswith(('hair_short', 'pants')) and female) or (o.name.startswith(('hair_long', 'hband', 'skirt')) and not female)
 def player(tag, pose, loc, yaw, colors, female=False):
     ro, meshes = athlete.make(); recolor(ro, meshes, tag, colors, female); rig.apply(ro, rig.pose(pose), loc, yaw)
     for o in [ro] + meshes: o.name = o.name + '_' + tag

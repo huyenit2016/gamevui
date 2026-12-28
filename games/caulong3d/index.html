@@ -3,45 +3,75 @@
 <title>Cầu Lông 3D – Đấu 1–1 online</title>
 <meta name="description" content="Game cầu lông 3D: đấu online 1–1 với bạn bè hoặc đấu máy, chơi ngay trên trình duyệt.">
 <meta property="og:title" content="Cầu Lông 3D – Đấu 1–1"><meta property="og:image" content="../../img/cover-caulong3d.webp">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#04211b">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js"}}</script>
 </head><body data-screen="menu">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-duo" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.4"/><circle cx="17" cy="9.5" r="2.6"/><path d="M2 20c.3-4 2.6-6.2 6-6.2s5.700 2.200 6 6.200M16.500 14.700c3 0 5 1.900 5.300 5.300"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V3.500M9.500 12v1.500M14.500 12v1.500M2.500 11.500v3M21.500 11.500v3"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.500 5 14h6l-1 7.500L18.500 10H12z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3-3A4.500 4.500 0 0 0 13 4.600l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3A4.500 4.500 0 0 0 11 19.400l1-1"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></symbol>
+<symbol id="i-smash" viewBox="0 0 24 24"><path d="M6 4l10 12M16 8.500V16H8.500M4 20h16"/></symbol>
+<symbol id="i-clear" viewBox="0 0 24 24"><path d="M3 19C5 6 15 3 20 13M20.500 7.500V13H15"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M5 14c1-7 7-7 8 5M9.500 15.500 13 19l3.500-3.500M19 5v14"/></symbol>
+</defs></svg>
 <canvas id="view" aria-label="Sân cầu lông 3D"></canvas>
+<div id="bg" aria-hidden="true"></div>
 <div id="hud">
-  <div id="board"><div class="side me"><i id="sv0">🏸</i><span id="n0"></span><b id="s0">0</b></div><em id="to"></em><div class="side op"><b id="s1">0</b><span id="n1"></span><i id="sv1">🏸</i></div></div>
-  <button id="menuBtn" class="round" title="Tạm dừng (Esc)">❚❚</button>
-  <div id="shot"></div><div id="banner"><b></b><span></span></div><div id="hint"></div>
-  <div id="keys">WASD / mũi tên: chạy (giữ khi đánh để chỉnh hướng) · J phông · K đập · L bỏ nhỏ</div>
-  <div id="joy" aria-label="Cần điều khiển"><i></i></div>
-  <div id="acts"><button data-shot="drop">BỎ NHỎ</button><button data-shot="smash">ĐẬP</button><button data-shot="clear">PHÔNG</button></div>
-</div>
-<div id="loading"><b>Cầu Lông 3D</b><div class="pg"><i id="bar"></i></div><span>Đang mở nhà thi đấu…</span></div>
-<section class="screen on" id="menu">
-  <div class="panel">
-    <div class="brand"><small>OMNIHUB · THỂ THAO</small><h1>CẦU LÔNG <em>3D</em></h1><p>Đấu 1–1 online hoặc luyện với máy. Canh nhịp, chọn hướng, dứt điểm!</p></div>
-    <label class="f">Tên của bạn<input id="name" maxlength="16" placeholder="Ví dụ: Huyền" autocomplete="nickname"></label>
-    <div class="lbl">Vận động viên</div><div id="looks"></div>
-    <div class="row"><div><div class="lbl">Máy</div><div class="seg" id="levels"><button>Dễ</button><button>Vừa</button><button>Khó</button></div></div><div><div class="lbl">Điểm thắng</div><div class="seg" id="tos"><button data-to="11">11</button><button data-to="21">21</button></div></div></div>
-    <div class="cta"><button id="online" class="btn hot">⚔️ Đấu online 1–1</button><button id="playAI" class="btn">🤖 Đấu với máy</button></div>
-    <div class="opts"><label><input type="checkbox" id="assist"> Tự bước tới cầu</label><label><input type="checkbox" id="sound"> Âm thanh</label><label>Đồ hoạ <select id="quality"><option value="high">Cao</option><option value="low">Nhẹ</option></select></label><button id="full" class="link">⛶ Toàn màn hình</button></div>
-    <a class="link" href="../../index.html">← Về OMNIHUB</a>
+  <div id="board">
+    <div class="side me"><img id="p0" alt=""><span id="n0"></span><i id="sv0"><img src="assets/shuttle.webp" alt="giao cầu"></i><b id="s0">0</b></div>
+    <em id="to"></em>
+    <div class="side op"><b id="s1">0</b><i id="sv1"><img src="assets/shuttle.webp" alt="giao cầu"></i><span id="n1"></span><img id="p1" alt=""></div>
   </div>
+  <button id="menuBtn" class="round" title="Tạm dừng (Esc)" aria-label="Tạm dừng"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button>
+  <div id="shot"></div><div id="banner"><b></b><span></span></div><div id="hint"></div>
+  <div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> chạy, giữ khi đánh để chỉnh hướng</span><span><kbd>J</kbd> phông</span><span><kbd>K</kbd> đập</span><span><kbd>L</kbd> bỏ nhỏ</span></div>
+  <div id="joy" aria-label="Cần điều khiển"><i></i></div>
+  <div id="acts"><button data-shot="drop"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>Bỏ nhỏ</button><button data-shot="smash"><svg class="ic" aria-hidden="true"><use href="#i-smash"/></svg>Đập</button><button data-shot="clear"><svg class="ic" aria-hidden="true"><use href="#i-clear"/></svg>Phông</button></div>
+</div>
+<div id="vs" aria-hidden="true"><div class="half l"><img alt=""><b></b></div><div class="half r"><img alt=""><b></b></div><em>VS</em></div>
+<div id="loading"><img src="assets/shuttle.webp" alt=""><b>CẦU LÔNG <em>3D</em></b><div class="pg"><i id="bar"></i></div><span>Đang mở nhà thi đấu…</span></div>
+<section class="screen on" id="menu">
+  <div class="stage3" aria-hidden="true"><div class="slab"></div><div class="ghost" id="ghost"></div><img id="heroImg" alt=""></div>
+  <div class="panel">
+    <a class="link home" href="../../index.html"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>OMNIHUB</a>
+    <h1>CẦU LÔNG <em>3D</em></h1>
+    <label class="f"><span class="lbl">Tên trên bảng điểm</span><input id="name" maxlength="16" placeholder="Nhập tên của bạn" autocomplete="nickname"></label>
+    <button id="online" class="btn hot"><svg class="ic" aria-hidden="true"><use href="#i-duo"/></svg><span>Đấu online 1–1</span></button>
+    <button id="playAI" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg><span>Đấu với máy</span></button>
+    <div class="row"><div><div class="lbl">Sức máy</div><div class="seg" id="levels"><button>Dễ</button><button>Vừa</button><button>Khó</button></div></div><div><div class="lbl">Chạm điểm</div><div class="seg" id="tos"><button data-to="11">11</button><button data-to="21">21</button></div></div></div>
+    <div class="opts"><label><input type="checkbox" id="assist"> Tự bước tới cầu</label><label><input type="checkbox" id="sound"> Âm thanh</label><label>Đồ hoạ <select id="quality"><option value="high">Cao</option><option value="low">Nhẹ</option></select></label><button id="full" class="link"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg>Toàn màn hình</button></div>
+  </div>
+  <div class="pick"><div class="lbl">Chọn vận động viên</div><div id="looks"></div></div>
 </section>
-<section class="screen" id="lobby"><div class="panel card">
-  <h2>Đấu online 1–1</h2>
-  <button id="quick" class="btn hot">⚡ Ghép trận nhanh</button>
-  <button id="create" class="btn">➕ Tạo sân mời bạn</button>
-  <div class="join"><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="Mã sân 4 số"><button id="joinBtn" class="btn">Vào sân</button></div>
-  <div class="lbl">Sân đang chờ</div><div id="rooms"></div>
-  <button id="lobbyBack" class="link">← Quay lại</button>
+<section class="screen" id="lobby"><div class="card wide">
+  <button id="lobbyBack" class="link"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Quay lại</button>
+  <h2>Sảnh online</h2>
+  <div class="cols"><div class="col">
+    <button id="quick" class="btn hot"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg><span>Ghép trận nhanh</span></button>
+    <button id="create" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Tạo sân mời bạn</span></button>
+    <div class="lbl">Có mã sân?</div>
+    <div class="join"><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Mã sân 4 số"><button id="joinBtn" class="btn"><span>Vào sân</span></button></div>
+  </div><div class="col"><div class="lbl">Sân đang chờ</div><div id="rooms"></div></div></div>
 </div></section>
-<section class="screen" id="wait"><div class="panel card center">
-  <h2 id="waitT">Đang chờ đối thủ…</h2><div class="lbl">Mã sân</div><div id="code">0000</div>
-  <button id="copy" class="btn">🔗 Sao chép link mời</button><div class="spin">🏸</div><button id="waitBack" class="link">Huỷ</button>
+<section class="screen" id="wait"><div class="card center">
+  <h2 id="waitT">Đang chờ đối thủ…</h2>
+  <div class="duel"><div class="slot"><img id="waitMe" alt=""><b id="waitN"></b></div><img class="fly" src="assets/shuttle.webp" alt=""><div class="slot empty"><i>?</i><b>Đối thủ</b></div></div>
+  <div class="lbl">Mã sân</div><div id="code">0000</div>
+  <button id="copy" class="btn hot"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>Sao chép link mời</span></button><button id="waitBack" class="link">Huỷ</button>
 </div></section>
-<section class="screen" id="pause"><div class="panel card center"><h2>Tạm nghỉ</h2><p>Đấu online thì trận vẫn tiếp tục.</p><button id="resume" class="btn hot">Tiếp tục</button><button id="leave" class="btn">Rời sân</button></div></section>
-<section class="screen" id="end"><div class="panel card center"><h2 id="endT"></h2><div id="endS"></div><p id="endI"></p><button id="again" class="btn hot">Đấu lại</button><button id="toMenu" class="btn">Về sảnh</button></div></section>
+<section class="screen" id="pause"><div class="card center"><h2>Tạm nghỉ</h2><p>Đấu online thì trận vẫn tiếp tục.</p><button id="resume" class="btn hot"><span>Tiếp tục</span></button><button id="leave" class="btn"><span>Rời sân</span></button></div></section>
+<section class="screen" id="end"><div class="result">
+  <div class="podium"><div class="slab"></div><img id="endImg" alt=""><img id="cup" src="assets/cup.webp" alt=""></div>
+  <div class="sheet"><h2 id="endT"></h2><div id="endS"></div><p id="endI"></p>
+    <dl id="stats"><div><dt>Pha cầu dài nhất</dt><dd id="st0"></dd></div><div><dt>Cú đập nhanh nhất</dt><dd id="st1"></dd></div><div><dt>Số cú đập</dt><dd id="st2"></dd></div></dl>
+    <button id="again" class="btn hot"><span>Đấu lại</span></button><button id="toMenu" class="btn"><span>Về sảnh</span></button></div>
+</div></section>
 <div id="toast" role="status"></div>
 <script type="module" src="js/main.js"></script>
 </body></html>
