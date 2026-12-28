@@ -1,6 +1,7 @@
 // Phố Đêm 3D · thực thể: người (mô hình khối có hoạt ảnh đi bộ), nhân vật chính, người đi bộ NPC theo vỉa hè,
 // tài xế AI đi theo làn đường (lái bên phải), cảnh sát truy đuổi bằng tìm đường trên lưới.
 import * as THREE from 'three';
+import { makePerson } from '../nguoi/nguoi.js';
 import { N, CELL, BLK, HALF, LANES, roadC, blockMin } from './city.js';
 
 const mats = new Map(); const M = c => { if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })); return mats.get(c); };
@@ -28,7 +29,7 @@ export const randomHuman = () => makeHuman({ skin: pick(SKINS), shirt: pick(SHIR
 
 /* ------------------------------ nhân vật chính ------------------------------ */
 export class Player {
-  constructor() { this.mesh = makeHuman({ skin: 0xe0ac86, shirt: 0xe8453c, pants: 0x1f2937, hair: 0x15110d }); this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.vx = 0; this.vz = 0; this.speed = 0; this.vehicle = null; this.grounded = true; }
+  constructor() { this.mesh = new THREE.Group(); this.block = makeHuman({ skin: 0xe0ac86, shirt: 0xe8453c, pants: 0x1f2937, hair: 0x15110d }); this.person = makePerson(0, () => { this.block.visible = false; }); this.mesh.add(this.block, this.person.g); this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.vx = 0; this.vz = 0; this.speed = 0; this.vehicle = null; this.grounded = true; }
   teleport(x, z) { this.x = x; this.z = z; this.vx = this.vz = 0; this.y = 0; this.vy = 0; }
   update(dt, inp, camYaw, city) {
     const f = [-Math.sin(camYaw), -Math.cos(camYaw)], r = [Math.cos(camYaw), -Math.sin(camYaw)];
@@ -40,7 +41,7 @@ export class Player {
     const hit = city.push(this.x, this.z, 0.4); if (hit) { this.x += hit.px; this.z += hit.pz; }
     this.x = clamp(this.x, -HALF - 30, HALF + 30); this.z = clamp(this.z, -HALF - 30, HALF + 30);
     this.speed = Math.hypot(this.vx, this.vz); if (this.speed > 0.4) this.yaw += wrap(Math.atan2(this.vx, this.vz) - this.yaw) * Math.min(1, dt * 12);
-    this.mesh.position.set(this.x, this.y, this.z); this.mesh.rotation.y = this.yaw; animHuman(this.mesh, this.grounded ? this.speed : 1, dt);
+    this.mesh.position.set(this.x, this.y, this.z); this.mesh.rotation.y = this.yaw; if (this.person.loaded) this.person.update(dt, this.grounded ? this.speed : 0, this.grounded ? '' : 'cheer'); else animHuman(this.block, this.grounded ? this.speed : 1, dt);
   }
 }
 

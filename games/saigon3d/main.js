@@ -1,7 +1,7 @@
 // Sài Gòn Du Ký 3D: logic chính, điều khiển, giao diện, âm thanh, hành trình du lịch.
 import * as THREE from 'three';
 import { LM, FOOD, EMOTES, titleOf, dirty } from './data.js';
-import { makeTraveler, SKINS, TOPS, PANTS, BAGS, HAIRC, HATS, HAIRS, DEF, encodeAv, decodeAv, randomAv } from './char.js';
+import { makeTraveler, BAGS, HATS, HAIRS, DEF, encodeAv, decodeAv, randomAv } from './char.js';
 import { buildWorld } from './world.js';
 import { Net } from './net.js';
 
@@ -229,8 +229,8 @@ function tutorial(i) {
 function openAvatar(first) {
   const a = save.av, sw = (k, arr) => arr.map((c, i) => `<button class="sw${a[k] === i ? ' on' : ''}" data-k="${k}" data-v="${i}" style="background:${c}" aria-label="màu ${i + 1}"></button>`).join(''), ch = (k, arr) => arr.map((n, i) => `<button class="chip${a[k] === i ? ' on' : ''}" data-k="${k}" data-v="${i}">${n}</button>`).join('');
   openPanel(first ? 'Tạo nhân vật của bạn' : 'Nhân vật của tôi', `<div class="avs"><b>Tên hiển thị</b><input id="avN" maxlength="20" value="${esc(save.name)}" placeholder="Tên của bạn"></div>
-    <div class="avs"><b>Kiểu tóc</b><div class="chips">${ch('hair', HAIRS)}</div></div><div class="avs"><b>Màu tóc</b><div class="sws">${sw('hairC', HAIRC)}</div></div><div class="avs"><b>Mũ</b><div class="chips">${ch('hat', HATS)}</div></div>
-    <div class="avs"><b>Màu da</b><div class="sws">${sw('skin', SKINS)}</div></div><div class="avs"><b>Áo</b><div class="sws">${sw('top', TOPS)}</div></div><div class="avs"><b>Quần</b><div class="sws">${sw('pants', PANTS)}</div></div><div class="avs"><b>Ba lô</b><div class="sws">${sw('bag', BAGS)}</div></div>
+    <div class="avs"><b>Nhân vật</b><div class="chips">${ch('hair', HAIRS)}</div></div><div class="avs"><b>Mũ</b><div class="chips">${ch('hat', HATS)}</div></div>
+    <div class="avs"><b>Ba lô</b><div class="sws">${sw('bag', BAGS)}</div></div>
     <div class="row"><button class="btn alt" id="avR">🎲 Ngẫu nhiên</button><button class="btn" id="avOk">Xong</button></div>`, { avp: true, onClose: () => { save.avDone = true; commitName(); persist(); if (first && !save.tutDone) setTimeout(() => tutorial(0), 200); } });
   cam.front = true; cam.fo = 0;
   const keep = () => { save.name = $('avN').value.replace(/[<>]/g, '').slice(0, 20); persist(); };

@@ -139,6 +139,10 @@ Ràng buộc: GitHub Pages chỉ tĩnh – phần thời gian thực/thanh toán
 - [x] Cây thịt doner xoay nướng theo múi (sống → vàng → cháy), lạng bằng dao kéo tay/nút giữ, khay thịt nguội dần; làm bánh mì / cuốn / hộp, máy ép, 6 loại rau, 3 sốt, gói, nước; khách 3D 5 tính cách, đơn + chấm điểm + boa + uy tín; ca 10–22h, ngày đêm ngoài phố; chợ + 6 nâng cấp; máy tính + điện thoại.
 - [ ] Mô hình người quang thực (GLB), nhân viên phụ, khách đặt qua app giao hàng, sự kiện cuối tuần, bảng xếp hạng online, thử GPU/điện thoại thật và cân bằng kinh tế.
 
+## 🧍 Nhân vật người thật trong game 3D
+- [x] Sài Gòn Du Ký, Đà Lạt Phố Hội, Kebab Corner, Phố Đêm, VIBEVERSE dùng 4 người thật (12/2026).
+- [ ] Hủ Tiếu, Lên Chùa, Ma Sói: chờ chủ chọn (cần model phù hợp: người già, trẻ em, áo lam).
+
 ## 🏸 Cầu Lông 3D (games/caulong3d)
 - [x] Vận động viên bản 3 (12/2026): 4 model thật của 3DLabTools (Hùng, Minh, Linh, Thảo), gắn xương để đánh cầu; camera điện thoại dọc gần hơn.
 - [x] Giao diện bản 2 (12/2026): phong cách truyền hình giải đấu, 4 vận động viên toàn thân dựng bằng Blender, màn VS, bảng điểm có chân dung, tốc độ cú đập, màn kết thúc có cúp + thống kê.

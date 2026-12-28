@@ -30,8 +30,8 @@ const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applicati
   ok('lần đầu: mở màn tạo nhân vật', /Tạo nhân vật/.test(await A.textContent('#pt')) && await A.isVisible('#avOk'));
   const meshes = () => A.evaluate(() => { let n = 0; SG.scene.traverse(o => o.isMesh && n++); return n; });
   const m0 = await meshes();
-  await A.fill('#avN', 'Minh An'); await A.click('#pb [data-k="hair"][data-v="3"]'); await A.click('#pb [data-k="hat"][data-v="2"]'); await A.click('#pb [data-k="skin"][data-v="2"]'); await A.click('#pb [data-k="top"][data-v="2"]');
-  const av = await A.evaluate(() => SG.save.av); ok('lưu tuỳ chỉnh nhân vật', av.hair === 3 && av.hat === 2 && av.skin === 2 && av.top === 2 && (await st(A, 'name')) === 'Minh An', JSON.stringify(av));
+  await A.fill('#avN', 'Minh An'); await A.click('#pb [data-k="hair"][data-v="3"]'); await A.click('#pb [data-k="hat"][data-v="2"]'); await A.click('#pb [data-k="bag"][data-v="2"]');
+  const av = await A.evaluate(() => SG.save.av); ok('lưu tuỳ chỉnh nhân vật', av.hair === 3 && av.hat === 2 && av.bag === 2 && (await st(A, 'name')) === 'Minh An', JSON.stringify(av));
   ok('mô hình 3D dựng lại (tóc bím + nón lá)', (await meshes()) !== m0);
   await A.click('#avOk'); await A.waitForTimeout(500);
   ok('xong nhân vật → hiện hướng dẫn', /Hướng dẫn 1\/3/.test(await A.textContent('#pt'))); await A.click('#pb [data-a="s"]'); await A.waitForTimeout(300);
@@ -44,6 +44,7 @@ const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applicati
   await tp(A, 176, 30); await A.evaluate(() => { SG.cam.yaw = -Math.PI / 2; }); await A.keyboard.down('w'); await A.waitForFunction(() => SG.P.pos.x > 180, null, { timeout: 40000 }).catch(() => {}); await A.waitForTimeout(1500); await A.keyboard.up('w');
   ok('không đi xuống sông ngoài bến', await A.evaluate(() => SG.P.pos.x) <= 181.1);
   // check-in
+  await A.waitForFunction(() => { let n = 0; SG.scene.traverse(o => o.isSkinnedMesh && n++); return n > 0; }, null, { timeout: 30000 }).catch(() => {}); ok('nhân vật là người thật có xương (đã chọn Thảo)', await A.evaluate(() => { let skinned = 0, head = null; SG.scene.traverse(o => { if (o.isSkinnedMesh) skinned++; if (o.isBone && o.name === 'head') head = o; }); if (!head) return false; head.updateMatrixWorld(true); const y = head.matrixWorld.elements[13]; return skinned > 0 && y > 1.2 && y < 1.9; }));
   await A.waitForFunction(() => SG.scene.getObjectByName('church'), null, { timeout: 30000 }).catch(() => {}); ok('Nhà thờ Đức Bà: nạp model thật, đặt sát đất, đúng cỡ', await A.evaluate(() => { const o = SG.scene.getObjectByName('church'); if (!o) return false; o.updateMatrixWorld(true); let lo = 9, hi = 0; o.traverse(m => { if (m.isMesh) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); lo = Math.min(lo, b.min.y); hi = Math.max(hi, b.max.y); } }); return Math.abs(lo) < .5 && hi > 30 && hi < 45; }));
   await tpl(A, 'benthanh'); ok('đến Chợ Bến Thành: hiện nút Check-in/Tìm hiểu/Hỏi đáp', (await A.evaluate(() => SG.state().cur)) === 'benthanh' && await A.isVisible('#bCheck') && await A.isVisible('#bInfo') && await A.isVisible('#bQuiz'));
   ok('tiêu đề vị trí', /Bến Thành/.test(await A.textContent('#loc')));

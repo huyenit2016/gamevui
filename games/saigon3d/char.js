@@ -1,14 +1,16 @@
-// Nhân vật du khách dựng bằng code (low-poly, nhìn từ sau lưng như ảnh mẫu): ba lô, mũ, tóc, màu da/áo/quần tuỳ chỉnh.
-// Hình học và vật liệu dùng chung giữa mọi nhân vật nên đông người chơi vẫn nhẹ.
+// Nhân vật du khách: người thật (../nguoi/nguoi.js) kèm mũ + ba lô tuỳ chọn. Bản dựng bằng code bên dưới chỉ hiện trong lúc model đang tải (hoặc khi tải lỗi).
+// av vẫn là 7 số như cũ (để tương thích dữ liệu online); `hair` nay chọn 1 trong 4 người, các số màu chỉ dùng cho bản tạm.
 import * as THREE from 'three';
+import { makePerson, PEOPLE } from '../nguoi/nguoi.js';
+export { PEOPLE };
 export const SKINS = ['#f6d6b8', '#efc39a', '#d6a173', '#a8724a'];
 export const TOPS = ['#ffffff', '#e4572e', '#2e86ab', '#f2c14e', '#6b8f71', '#8e5ea2'];
 export const PANTS = ['#2f3a4a', '#c9b48f', '#5a6b7c', '#3a3a3a', '#a8714a'];
 export const BAGS = ['#1f3a5f', '#e8a0a0', '#2b2b2b', '#6b8f71', '#c0392b'];
 export const HAIRC = ['#1c1410', '#4a2f1e', '#8a5a2b'];
 export const HATS = ['Không đội', 'Mũ lưỡi trai', 'Nón lá', 'Mũ tai bèo'];
-export const HAIRS = ['Tóc ngắn', 'Đuôi ngựa', 'Tóc dài', 'Hai bím'];
-export const DEF = { skin: 1, top: 0, pants: 0, hat: 1, bag: 0, hair: 0, hairC: 0 };
+export const HAIRS = PEOPLE;
+export const DEF = { skin: 1, top: 0, pants: 0, hat: 0, bag: 0, hair: 0, hairC: 0 };
 const KEYS = ['skin', 'top', 'pants', 'hat', 'bag', 'hair', 'hairC'], MAXV = [SKINS.length, TOPS.length, PANTS.length, HATS.length, BAGS.length, HAIRS.length, HAIRC.length];
 export const encodeAv = av => KEYS.map(k => av[k] | 0).join(',');
 export function decodeAv(s) { // nhận dữ liệu từ người khác: kẹp về khoảng hợp lệ
@@ -50,13 +52,25 @@ export function makeTraveler(avIn) {
   // ba lô trên lưng (thấy rõ khi nhìn từ phía sau)
   add(tor, geo('pack', () => new THREE.BoxGeometry(.4, .5, .2)), bag, 0, .36, -.24);
   add(tor, geo('packTop', () => new THREE.BoxGeometry(.3, .16, .12)), bag, 0, .22, -.36);
-  g.scale.setScalar(.92); g.userData.rig = rig; return { g, rig, anim: new Anim(rig) };
+  const root = new THREE.Group(), temp = new THREE.Group(); temp.add(g); root.add(temp); g.scale.setScalar(.92);
+  const person = makePerson(av.hair % 4, p => { temp.visible = false; accessorise(p, av); }); root.add(person.g); root.userData.rig = rig; root.userData.person = person;
+  return { g: root, rig, person, anim: new Anim(rig, person) };
+}
+function accessorise(p, av) { // mũ + ba lô theo toạ độ mét của model
+  const H = p.height, put = (bone, gm, m, x, y, z) => { const me = new THREE.Mesh(gm, m); me.position.set(x, y, z); me.castShadow = true; p.attach(bone, me); };
+  const bag = mat(BAGS[av.bag]);
+  if (av.hat === 1) { const hm = mat(BAGS[av.bag], { side: THREE.DoubleSide }); put('head', geo('pCap', () => new THREE.SphereGeometry(.118, 16, 8, 0, Math.PI * 2, 0, Math.PI * .5)), hm, 0, H - .085, .012); put('head', geo('pBrim', () => new THREE.CylinderGeometry(.11, .11, .014, 16, 1, false, -Math.PI / 2, Math.PI)), hm, 0, H - .082, .04); }
+  if (av.hat === 2) put('head', geo('pConical', () => new THREE.ConeGeometry(.29, .15, 20, 1, true)), mat('#e6d3a1', { side: THREE.DoubleSide }), 0, H - .015, 0);
+  if (av.hat === 3) { const hm = mat('#d8c9a0'); put('head', geo('pBkTop', () => new THREE.CylinderGeometry(.108, .12, .08, 16)), hm, 0, H - .035, .005); put('head', geo('pBkBrim', () => new THREE.CylinderGeometry(.19, .19, .012, 18)), hm, 0, H - .07, .005); }
+  put('chest', geo('pPack', () => new THREE.BoxGeometry(.27, .34, .13)), bag, 0, H * .70, -.165);
+  put('chest', geo('pPocket', () => new THREE.BoxGeometry(.2, .12, .06)), bag, 0, H * .66, -.245);
 }
 
 // Hoạt hoạ: đi bộ + các cảm xúc (cử chỉ). update trả về độ nhấp nhô để nơi gọi cần thì dùng.
 export class Anim {
-  constructor(rig) { this.r = rig; this.v = { aLx: 0, aLz: .06, aRx: 0, aRz: -.06, hd: 0, bob: 0 }; this.ph = Math.random() * 6; }
+  constructor(rig, person) { this.r = rig; this.p = person; this.v = { aLx: 0, aLz: .06, aRx: 0, aRz: -.06, hd: 0, bob: 0 }; this.ph = Math.random() * 6; }
   update(dt, t, speed, emote) {
+    if (this.p && this.p.loaded) { this.p.update(dt, speed, emote); return 0; }
     const r = this.r, v = this.v, w = Math.min(1, speed / 4), k = 1 - Math.exp(-dt * 10);
     this.ph += dt * (5.5 + speed * 1.1); const sw = Math.sin(this.ph) * .75 * w;
     r.L.rotation.x = sw; r.R.rotation.x = -sw;
