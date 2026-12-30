@@ -19,6 +19,8 @@ Những việc đã thống nhất là **để lại làm sau**. Đánh dấu `[
 - [ ] Điền thông tin liên hệ quảng cáo trong `js/ads-config.js` (`contact`) và tên chủ sở hữu trong `LICENSE`.
 
 ## Tính năng
+- [x] The Haunted House bản 2: hồn ma là người thật, cảnh hù doạ khi bị bắt, 3 độ khó, sáng hơn.
+- [ ] The Haunted House: thử trên điện thoại/GPU thật, nghe lại tiếng hét, cân bằng 3 độ khó.
 - [ ] Lớp học 1-1: mã phòng dài hơn 4 số hoặc thêm mật khẩu phòng.
 - [ ] Dọn các lớp "ma" cũ trong CMS (tab Phòng) sau khi dán Rules mới.
 

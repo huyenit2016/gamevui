@@ -45,6 +45,7 @@ h1 span{display:block;font-size:.42em;letter-spacing:.34em;color:var(--ac);margi
 h2{margin:0 0 10px;font:700 24px var(--f)}
 .sub2{color:#9a948a;margin:14px 0 18px;font-style:italic;font-family:var(--f)}
 .col{display:flex;flex-direction:column;gap:8px}
+.diff{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}.diff select{flex:1}
 .btn{background:rgba(255,255,255,.07);border:1px solid var(--ln);color:inherit;border-radius:8px;padding:11px 16px;font:600 15px var(--s);cursor:pointer;text-align:left}
 .btn:hover{background:rgba(255,255,255,.14)}.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}.btn[disabled]{opacity:.35;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -113,6 +114,7 @@ body.touch #prompt{top:auto;bottom:34%;pointer-events:auto}
   <p class="sub2">Mưa đêm. Căn nhà cuối hẻm đã bỏ hoang mười năm… nhưng đêm nay, có ai đó đang bước đi trong bóng tối.</p>
   <div class="col">
     <button class="btn pri" id="bNew">Chơi mới</button>
+    <label class="diff">Độ khó <select id="sDiff"><option value="easy">Dễ – ma chậm, chịu được 3 cú</option><option value="normal">Thường</option><option value="hard">Khó – một cú là chết</option></select></label>
     <button class="btn" id="bCont" disabled>Tiếp tục (bản lưu)</button>
     <button class="btn" id="bHelp">Hướng dẫn &amp; điều khiển</button>
     <button class="btn" id="bSet">Cài đặt</button>
@@ -176,6 +178,7 @@ body.touch #prompt{top:auto;bottom:34%;pointer-events:auto}
 <section class="scr on" id="loading"><div id="lT">Đang dựng căn nhà…</div></section>
 <script type="module">
 import * as THREE from 'three';
+import {makePerson} from '../nguoi/nguoi.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -191,7 +194,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const dst=(ax,az,bx,bz)=>Math.hypot(ax-bx,az-bz);
 const H=2.8;
 
-let CFG={q:'auto',sens:1,vol:.8,bright:1};
+let CFG={q:'auto',sens:1,vol:.8,bright:1,diff:'normal'};
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('hh_cfg')||'{}'))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('hh_cfg',JSON.stringify(CFG))}catch(e){}};
 const QUAL=()=>{let q=qs.get('q')||CFG.q;if(q==='auto')q=matchMedia('(pointer:coarse)').matches?'low':'mid';return q};
@@ -240,6 +243,7 @@ const AU={
  lockfail(){this.nz(.07,'bandpass',900,6,.35);this.nz(.07,'bandpass',700,6,.35,null,.01,.12)},
  beat(v){this.tn(62,38,.13,'sine',v);this.tn(58,35,.14,'sine',v*.8,null,.17)},
  knock(pos){for(let i=0;i<3;i++){this.nz(.09,'lowpass',500,2,.9,pos,.004,i*.28);this.tn(130,60,.09,'sine',.7,pos,i*.28)}},
+ scream(){this.nz(1.1,'bandpass',2600,3,.9);this.tn(1500,520,1.1,'sawtooth',.3);this.tn(1180,430,1,'square',.16);this.tn(58,32,1.2,'sine',1)},
  hurt(){this.nz(.6,'bandpass',1400,2,.7);this.tn(900,300,.55,'sawtooth',.22);this.tn(70,40,.4,'sine',.9)},
  stat(pos,d){this.nz(d,'highpass',1500,.5,.25,pos,.05)},
  listen(cam,dir){const c=this.ctx;if(!c)return;const l=c.listener;if(l.positionX){l.positionX.value=cam.x;l.positionY.value=cam.y;l.positionZ.value=cam.z;l.forwardX.value=dir.x;l.forwardY.value=dir.y;l.forwardZ.value=dir.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0}else{l.setPosition(cam.x,cam.y,cam.z);l.setOrientation(dir.x,dir.y,dir.z,0,1,0)}},
@@ -335,9 +339,10 @@ renderer.setPixelRatio(Math.min(devicePixelRatio||1,Q==='high'?2:Q==='mid'?1.25:
 renderer.setSize(innerWidth,innerHeight,false);
 renderer.shadowMap.enabled=Q!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x03050a);scene.fog=new THREE.FogExp2(0x03050a,.055);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x03050a);scene.fog=new THREE.FogExp2(0x03050a,.048);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,90);camera.rotation.order='YXZ';scene.add(camera);
-const hemi=new THREE.HemisphereLight(0x506088,0x1a1510,.3);scene.add(hemi);
+const hemi=new THREE.HemisphereLight(0x8fa2d8,0x4a3a2a,2.8);scene.add(hemi);
+const eye=new THREE.PointLight(0xaab4d8,3,6,1.4);scene.add(eye);
 
 const T=buildTextures();
 const mat=(t,o={})=>new THREE.MeshStandardMaterial(Object.assign({map:t.map,bumpMap:t.bump,bumpScale:3,roughness:.93,metalness:0},o));
@@ -741,7 +746,7 @@ function resetWorld(){
  for(const D of DRAWERS)D.items.forEach(p=>{p.vis=false;p.mesh.visible=false});
  Object.values(pedMeshes).forEach(m=>m.visible=false);ritualCandles.forEach(l=>{l.on=false;l.mesh.visible=false});
  Object.assign(P,{x:2.5,z:9.4,yaw:0,pitch:0,hp:100,sta:100,bat:100,light:false,hasLight:false,hidden:null,crouch:false,danger:0,noiseV:0,staLock:false});
- $('hideov').style.display='none';G.t=0;G.ev={};G.seq=null;G.flick=0;resetGhost();hemi.intensity=.3*CFG.bright}
+ $('hideov').style.display='none';G.t=0;G.ev={};G.seq=null;G.flick=0;resetGhost();hemi.intensity=2.8*CFG.bright}
 function applySave(s){resetWorld();Object.assign(P,{x:s.x,z:s.z,yaw:s.yaw||0,hp:Math.max(40,s.hp||100),bat:s.bat??100,hasLight:!!s.light});
  s.inv.forEach(i=>INV.push(i));s.taken.forEach(i=>WS.taken.add(i));s.read.forEach(i=>WS.read.add(i));s.placed.forEach(i=>WS.placed.add(i));WS.ritual=!!s.ritual;WS.trap=s.trap?1:0;(s.drawers||[]).forEach(i=>WS.drawers.add(i));
  for(const p of PICKS)if(WS.taken.has(p.uid)){p.taken=true;p.mesh.visible=false}
@@ -753,26 +758,31 @@ function applySave(s){resetWorld();Object.assign(P,{x:s.x,z:s.z,yaw:s.yaw||0,hp:
  G.t=s.gt||0;GH.grace=Math.max(0,8)}
 
 /* ================= HỒN MA: mô hình ================= */
+function paleSkin(m){const p=m.clone();p.color.setRGB(.62,.62,.66);p.emissive=new THREE.Color(0x141b2a);
+ p.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=l<.06?diffuseColor.rgb*.5:mix(vec3(l),diffuseColor.rgb,.12)*vec3(1.02,1.1,1.28)*1.1;}')};
+ p.customProgramCacheKey=()=>'hh-pale';return p}
 function makeGhost(withLight){
- const g=new THREE.Group(),dm=new THREE.MeshStandardMaterial({color:0xe9e9f0,emissive:0x2c3446,emissiveIntensity:.9,roughness:.9,transparent:true,opacity:.94,side:THREE.DoubleSide});
- const prof=[[.02,0],[.4,.02],[.36,.45],[.26,.85],[.17,1.15],[.15,1.3],[.2,1.42],[.16,1.5],[.05,1.52]].map(p=>new THREE.Vector2(p[0],p[1]));
- g.add(new THREE.Mesh(new THREE.LatheGeometry(prof,14),dm));
- const skin=new THREE.MeshStandardMaterial({color:0xcfcfd6,roughness:.8,emissive:0x1a1c24}),black=new THREE.MeshStandardMaterial({color:0x050505,roughness:.6});
- const head=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),skin);head.scale.y=1.2;head.position.y=1.64;g.add(head);
- const cap=new THREE.Mesh(new THREE.SphereGeometry(.125,12,10,0,TAU,0,Math.PI*.62),black);cap.position.set(0,1.67,-.01);g.add(cap);
- for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.026,6,6),black);e.position.set(s*.04,1.65,.1);e.scale.set(1,1.5,.6);g.add(e)}
- const hair=[];for(let i=0;i<22;i++){const a=i/22*TAU,pv=new THREE.Group();pv.position.set(Math.sin(a)*.115,1.7,Math.cos(a)*.115-.01);
-  const L=R(.75,1.15),m=new THREE.Mesh(new THREE.BoxGeometry(.035,L,.012),black);m.position.y=-L/2;pv.add(m);pv.userData={a,ph:R(0,6)};g.add(pv);hair.push(pv)}
- const arms=[];for(const s of[-1,1]){const pv=new THREE.Group();pv.position.set(s*.2,1.42,0);const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.62,.05),dm);m.position.y=-.31;pv.add(m);pv.rotation.x=-.5;g.add(pv);arms.push(pv)}
- let light=null;if(withLight){light=new THREE.PointLight(0x8fa8ff,0,7,2);light.position.y=1.2;g.add(light)}
- g.userData={hair,arms,light,dm};g.traverse(o=>{if(o.isMesh)o.castShadow=false});scene.add(g);return g}
+ const g=new THREE.Group(),dm=new THREE.MeshStandardMaterial({color:0x6f7282,emissive:0x161c2a,emissiveIntensity:.8,roughness:.95,transparent:true,opacity:.97,side:THREE.DoubleSide});
+ // váy trắng dài quét đất, gấu rách
+ const prof=[[.44,0],[.39,.14],[.31,.45],[.25,.75],[.21,.95],[.16,1.08],[.13,1.16]].map(p=>new THREE.Vector2(p[0],p[1]));
+ const gg=new THREE.LatheGeometry(prof,28),pa=gg.attributes.position;
+ for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),an=Math.atan2(x,z),f=1+.07*Math.sin(an*11)*(1-y/1.3);pa.setXYZ(i,x*f,y<.01?.05+.06*Math.abs(Math.sin(an*7)):y,z*f*.82)}
+ gg.computeVertexNormals();g.add(new THREE.Mesh(gg,dm));
+ const person=makePerson(2,p=>{let top=p.bones.hips;while(top.parent)top=top.parent;top.traverse(o=>{if(o.isMesh){o.material=paleSkin(o.material);o.castShadow=false}})});
+ g.add(person.g);
+ let light=null;if(withLight){light=new THREE.PointLight(0x8fa8ff,0,7,2);light.position.set(0,1.2,.45);g.add(light)}
+ g.userData={person,light,dm,lx:0,lz:0};g.children[0].castShadow=false;scene.add(g);return g}
 const APP=makeGhost(false);APP.visible=false;
 
 /* ================= HỒN MA: AI ================= */
 const AI={hearingRadius:12,visionDistance:14,visionAngle:110,investigationDuration:6,searchDuration:9,patrolSpeed:1.45,investigateSpeed:2.1,chaseSpeed:3.45,attackRange:1.15,attackCooldown:1.5,memory:4.5};
 const GH={x:13.25,z:9.5,yaw:0,state:'PATROL',t:0,path:[],pi:0,lk:{x:0,z:0},lost:0,idle:0,cool:0,wind:0,grace:30,tpWait:0,syncT:0,mesh:null,list:[],stinger:0,dirT:60,repath:0,anim:0,hitDone:false};
 GH.mesh=makeGhost(true);
-function resetGhost(){Object.assign(GH,{x:13.25,z:9.5,state:'PATROL',t:0,path:[],pi:0,lost:0,idle:0,cool:0,wind:0,grace:30,tpWait:0,syncT:0,list:[],stinger:0,dirT:60,repath:0});GH.mesh.visible=true;HIDES.forEach(h=>{h.sure=0;h.ck=0})}
+const DIFF={easy:{chase:3.0,dmg:34,see:.75,hear:.75,grace:60},normal:{chase:3.45,dmg:50,see:1,hear:1,grace:30},hard:{chase:3.75,dmg:100,see:1.2,hear:1.25,grace:15}};
+const BASE={visionDistance:AI.visionDistance,hearingRadius:AI.hearingRadius};
+const diff=()=>DIFF[CFG.diff]||DIFF.normal;
+function applyDiff(){const d=diff();AI.chaseSpeed=d.chase;AI.visionDistance=BASE.visionDistance*d.see;AI.hearingRadius=BASE.hearingRadius*d.hear}
+function resetGhost(){applyDiff();Object.assign(GH,{x:13.25,z:9.5,state:'PATROL',t:0,path:[],pi:0,lost:0,idle:0,cool:0,wind:0,grace:diff().grace,tpWait:0,syncT:0,list:[],stinger:0,dirT:60,repath:0});GH.mesh.visible=true;HIDES.forEach(h=>{h.sure=0;h.ck=0})}
 GH.setState=function(s){if(this.state===s)return;const old=this.state;this.state=s;this.t=0;this.path=[];this.pi=0;this.idle=0;this.hitDone=false;
  if(s==='INVESTIGATE')this.goto(this.lk.x,this.lk.z);
  else if(s==='SEARCH'){const lv=this.lk.x>30?1:0;this.list=NODES.filter(n=>n.lvl===lv&&dst(n.x,n.z,this.lk.x,this.lk.z)<7).sort(()=>Math.random()-.5).slice(0,4);this.goto(this.lk.x,this.lk.z)}
@@ -822,19 +832,23 @@ GH.update=function(dt){
     if(this.lost>AI.memory){this.state='X';this.setState('SEARCH')}}
    if(P.hidden===undefined)break;break}
   case'ATTACK':{this.wind-=dt;if(this.wind<=0&&!this.hitDone){this.hitDone=true;this.cool=AI.attackCooldown;
-    if(dst(this.x,this.z,P.x,P.z)<AI.attackRange+.45&&!P.hidden){P.hp-=50;G.hitT=1;AU.hurt();say(P.hp>0?'Nó cào vào bạn! Chạy đi!':'',1500);if(P.hp<=0)die('Cánh tay lạnh buốt siết lấy bạn…')}}
+    if(dst(this.x,this.z,P.x,P.z)<AI.attackRange+.45&&!P.hidden){P.hp-=diff().dmg;G.hitT=1;AU.hurt();say(P.hp>0?'Nó cào vào bạn! Chạy đi!':'',1500);if(P.hp<=0)die('Cánh tay lạnh buốt siết lấy bạn…')}}
    if(this.hitDone&&this.t>.9){this.state='X';this.setState('CHASE')}this.t+=dt;break}}
  // ánh nhìn của ma lên người chơi
  if(this.state==='CHASE')this.yaw=Math.atan2(P.x-this.x,P.z-this.z)*.0+this.yaw;
 };
-function die(why){if(G.mode==='dead')return;G.mode='dead';ui.open='dead';if(document.pointerLockElement)document.exitPointerLock();$('dWhy').textContent=why;$('hideov').style.display='none';
- const f=$('fade');f.style.opacity=1;AU.hurt();setTimeout(()=>{show('death');f.style.opacity=0},900)}
-function updateGhostMesh(dt){const m=GH.mesh,u=m.userData,vis=GH.state!=='GONE';m.visible=vis;if(!vis)return;
+const scareLight=new THREE.PointLight(0xbcd0ff,0,3,2);scene.add(scareLight);
+function scare(){const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();camera.rotation.x=.001;camera.rotation.z=0;spot.intensity*=.12;eye.intensity=.6;
+ const m=GH.mesh,u=m.userData,c=camera.position;m.visible=true;m.rotation.set(0,Math.atan2(-f.x,-f.z),0);m.position.set(c.x+f.x*.6,c.y-1.55,c.z+f.z*.6);u.person.update(1,0,'claw');
+ scareLight.position.set(c.x+f.x*.15,c.y-.12,c.z+f.z*.15);scareLight.intensity=.45;G.scare=1.25;AU.scream()}
+function die(why){if(G.mode==='dead')return;G.mode='dead';scare();ui.open='dead';if(document.pointerLockElement)document.exitPointerLock();$('dWhy').textContent=why;$('hideov').style.display='none';
+ const f=$('fade');setTimeout(()=>{f.style.opacity=1},1000);setTimeout(()=>{show('death');f.style.opacity=0;scareLight.intensity=0;G.scare=0},1900)}
+function updateGhostMesh(dt){const m=GH.mesh,u=m.userData,vis=GH.state!=='GONE';m.visible=vis;if(APP.visible)APP.userData.person.update(dt,0,'ghost');if(!vis)return;
  const chase=GH.state==='CHASE'||GH.state==='ATTACK';const t=GH.anim;
- m.position.set(GH.x,.05+Math.sin(t*1.7)*.05,GH.z);m.rotation.y=GH.yaw;
- u.hair.forEach(h=>{h.rotation.z=Math.sin(t*2+h.userData.ph)*.18*(chase?1.8:1);h.rotation.x=Math.cos(t*1.6+h.userData.ph)*.12+(chase?-.35:0)});
- const ar=chase?-1.35:-.45;u.arms.forEach((a,i)=>{a.rotation.x=lerp(a.rotation.x,ar+Math.sin(t*3+i)*.1,Math.min(1,dt*5))});
- u.light.intensity=chase?1.6:.55;u.dm.opacity=GH.state==='ATTACK'?1:.8+Math.sin(t*3)*.12}
+ const sp=Math.min(4,Math.hypot(GH.x-u.lx,GH.z-u.lz)/Math.max(dt,1e-3));u.lx=GH.x;u.lz=GH.z;
+ m.position.set(GH.x,Math.sin(t*1.7)*.025,GH.z);m.rotation.y=GH.yaw;m.rotation.x=chase?.06:0;
+ u.person.update(dt,sp*.6,chase?'reach':'ghost');
+ u.light.intensity=chase?.7:.35;u.dm.opacity=GH.state==='ATTACK'?1:.9+Math.sin(t*3)*.07}
 
 /* ================= SỰ KIỆN KINH DỊ ================= */
 function flickerAll(s){G.flick=s}
@@ -851,7 +865,7 @@ function startRitual(){if(G.seq)return;G.seq={t:0,p:0};ritualCandles.forEach(l=>
 function ritualStep(dt){const s=G.seq;s.t+=dt;
  if(s.p===0){s.p=1;flickerAll(5);AU.whisper({x:48,y:1.5,z:5});AU.stinger();say('Ba vật đã đủ. Vòng tròn bừng lên màu đỏ…',4000);APP.position.set(48,0,5);APP.rotation.y=Math.PI;APP.visible=true;GH.state='GONE'}
  if(s.p===1&&s.t>3.5){s.p=2;G.flash=1;AU.thunder();say('“…cảm ơn chị… em về đây…”',4500)}
- if(s.p===2&&s.t>6){s.p=3;APP.visible=false;WS.ritual=true;const f=DOOR('front');f.lock=null;hemi.intensity=.5*CFG.bright;say('Cô bé đã ra đi. Căn nhà chợt im lặng. Cửa chính đã mở khoá.',6000);checkpoint();G.seq=null}}
+ if(s.p===2&&s.t>6){s.p=3;APP.visible=false;WS.ritual=true;const f=DOOR('front');f.lock=null;hemi.intensity=3.4*CFG.bright;say('Cô bé đã ra đi. Căn nhà chợt im lặng. Cửa chính đã mở khoá.',6000);checkpoint();G.seq=null}}
 function win(){if(G.mode==='win')return;G.mode='win';if(document.pointerLockElement)document.exitPointerLock();$('wStat').textContent='Thời gian: '+Math.floor(G.t/60)+' phút '+Math.floor(G.t%60)+' giây · Mảnh ghép đã đọc: '+WS.read.size;
  $('fade').style.opacity=1;DB.clear();setTimeout(()=>{show('win');$('fade').style.opacity=0},1200)}
 
@@ -882,7 +896,7 @@ function step(dt){
  // camera
  const eye=P.hidden?1.4:P.crouch?1.0:1.62,bobY=P.moving?Math.sin(P.bob)*(P.sprint?.05:.025):0;
  camera.position.set(P.x,lerp(camera.position.y,eye+bobY,Math.min(1,dt*10)),P.z);
- camera.rotation.set(P.pitch,P.yaw,0);camera.getWorldDirection(camDir);
+ camera.rotation.set(Math.abs(P.pitch)<.001?.001:P.pitch,P.yaw,0)/* ngang tuyệt đối làm tường bị đen */;camera.getWorldDirection(camDir);
  lightDir.lerp(camDir,Math.min(1,dt*12));
  spot.position.set(P.x+Math.cos(P.yaw)*.15,camera.position.y-.08,P.z-Math.sin(P.yaw)*.15);spot.target.position.copy(spot.position).addScaledVector(lightDir,8);spot.target.updateMatrixWorld();
  camera.fov=lerp(camera.fov,72+(P.sprint?5:0)+P.danger*3,Math.min(1,dt*6));camera.updateProjectionMatrix();
@@ -907,7 +921,7 @@ function step(dt){
  POOL.forEach((pl,i)=>{const L=sorted[i];if(L){pl.position.set(L.x,L.y-.1,L.z);pl.color.setHex(L.col);pl.intensity=L.cur*(L.kind==='candle'?4:L.kind==='tube'?7:8);pl.distance=L.dist}else pl.intensity=0});
  // sét + hậu cảnh
  G.bolt-=dt;if(G.bolt<=0){G.bolt=R(28,65);G.flash=1;setTimeout(()=>AU.thunder(),R(200,900))}
- G.flash=Math.max(0,G.flash-dt*1.6);hemi.intensity=(WS.ritual?.5:.3)*CFG.bright+G.flash*.9;
+ G.flash=Math.max(0,G.flash-dt*1.6);hemi.intensity=(WS.ritual?3.4:2.8)*CFG.bright+G.flash*3;
  // sự kiện
  G.evT+=dt;if(G.evT>4){G.evT=0;director()}
  // thắng
@@ -938,9 +952,10 @@ function setupFX(){if(Q==='low')return;
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform sampler2D tDiffuse;uniform float time,danger,dmg;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time)*43758.5453);}void main(){vec2 c=vUv-.5;float d=dot(c,c);float ca=.0012+danger*.004;vec3 col;col.r=texture2D(tDiffuse,vUv+c*ca*3.).r;col.g=texture2D(tDiffuse,vUv).g;col.b=texture2D(tDiffuse,vUv-c*ca*3.).b;float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,.8-danger*.3);col*=vec3(.93,.98,1.07);col=mix(col,col*vec3(1.4,.55,.55),dmg);col*=1.-d*(1.2+danger);col+=(h(vUv*vec2(1920.,1080.))-.5)*.045;gl_FragColor=vec4(col,1.);}'});
  composer.addPass(grade);composer.addPass(new OutputPass())}
-function render(){if(composer){grade.uniforms.time.value=perfT%10;grade.uniforms.danger.value=P.danger;grade.uniforms.dmg.value=Math.min(1,G.hitT);composer.render()}else renderer.render(scene,camera)}
+function render(){eye.position.copy(camera.position);eye.intensity=P.light?.5:3;if(composer){grade.uniforms.time.value=perfT%10;grade.uniforms.danger.value=P.danger;grade.uniforms.dmg.value=Math.min(1,G.hitT);composer.render()}else renderer.render(scene,camera)}
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=clamp((now-last)/1000,0,.05);last=now;if(G.mode==='play')step(dt);else{TI.x=TI.z=0;TI.run=false}render()}
+function frame(now){requestAnimationFrame(frame);const dt=clamp((now-last)/1000,0,.05);last=now;if(G.mode==='play')step(dt);else{TI.x=TI.z=0;TI.run=false}
+ if(G.scare>0){G.scare-=dt;camera.rotation.z=(Math.random()-.5)*.05;GH.mesh.position.y+=(Math.random()-.5)*.012}render()}
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();composer&&composer.setSize(innerWidth,innerHeight)});
 
 /* ================= ĐIỀU KHIỂN / MENU ================= */
@@ -1004,6 +1019,7 @@ $('dRetry').onclick=()=>startGame('load');$('dNew').onclick=()=>startGame('new')
 function goMenu(){setMode('menu');show('pause',false);show('death',false);show('win',false);show('menu');$('hideov').style.display='none';refreshCont()}
 async function refreshCont(){const s=await DB.get();$('bCont').disabled=!validSave(s);$('dRetry').textContent=validSave(s)?'Thử lại từ điểm lưu gần nhất':'Thử lại từ đầu'}
 // cài đặt
+$('sDiff').value=CFG.diff;$('sDiff').onchange=e=>{CFG.diff=e.target.value;saveCfg();applyDiff()};
 $('sQ').value=CFG.q;$('sSens').value=CFG.sens;$('sVol').value=CFG.vol;$('sBr').value=CFG.bright;
 $('sQ').onchange=e=>{CFG.q=e.target.value;saveCfg()};$('sSens').oninput=e=>{CFG.sens=+e.target.value;saveCfg()};
 $('sVol').oninput=e=>{CFG.vol=+e.target.value;saveCfg()};$('sBr').oninput=e=>{CFG.bright=+e.target.value;saveCfg();renderer.toneMappingExposure=CFG.bright};
@@ -1017,7 +1033,7 @@ refreshCont();$('loading').classList.remove('on');
 requestAnimationFrame(frame);
 
 // tay cầm kiểm thử
-window.HH={TI,G,P,GH,INV,WS,DOORS,NODES,PICKS,HIDES,INT,COL,AI,THREE,camera,scene,
+window.HH={scare,DIFF,applyDiff,CFG,TI,G,P,GH,INV,WS,DOORS,NODES,PICKS,HIDES,INT,COL,AI,THREE,camera,scene,
  advance(s){const n=Math.round(s*30);for(let i=0;i<n&&G.mode==='play';i++)step(1/30)},
  start(m){startGame(m||'new')},tp(x,z,yaw){P.x=x;P.z=z;if(yaw!=null)P.yaw=yaw},give:id=>{INV.push(id);if(id==='flashlight')P.hasLight=true},
  snap:snapshot,find:findPath,seg:segHits,noise,interact,hoverDef:()=>hover,roomAt,objective,die,save:()=>DB.put(snapshot()),load:DB.get.bind(DB),applySave,
