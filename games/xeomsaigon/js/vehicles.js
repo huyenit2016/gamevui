@@ -1,7 +1,7 @@
 // Ô tô (thân là mặt cong nối các mặt cắt, chi tiết vẽ trên atlas chiếu cạnh/nóc/đầu/đuôi) và xe số + người lái thật.
 // Quy ước: đầu xe hướng +z, x = bên trái xe, mặt đất y = 0.
 import { THREE, Bag, canvas, tex, curve, clamp, lerp, put, side, mergeGeometries, tint } from './kit.js';
-import { toCreasedNormals } from '../../../vendor/three/addons/utils/BufferGeometryUtils.js';
+import { toCreasedNormals, mergeVertices } from '../../../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { loadPerson, POSES } from '../../nguoi/nguoi.js';
 import { clone as skClone } from '../../../vendor/three/addons/utils/SkeletonUtils.js';
 import { Rig, clonePose } from '../../caulong3d/js/rig.js';
@@ -119,7 +119,7 @@ const rimTex = tex(canvas(256, 256, (c, w) => {
 const rim = (() => { const a = new THREE.CircleGeometry(.235, 28).rotateY(Math.PI / 2).translate(.075, 0, 0); const b = new THREE.CircleGeometry(.235, 28).rotateY(-Math.PI / 2).translate(-.075, 0, 0); return mergeGeometries([a, b]); })();
 const mTyre = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: .92 }), mRim = new THREE.MeshStandardMaterial({ map: rimTex, roughness: .35, metalness: .55 }), mDark = new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 1 });
 export const blobTex = tex(canvas(128, 128, c => { const g = c.createRadialGradient(64, 64, 8, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,.92)'); g.addColorStop(.55, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }));
-const mBlob = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: .8 });
+const mBlob = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: .8 }); export const blobMat = mBlob;
 export const shadow = (w, l) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), mBlob); m.position.y = .022; m.renderOrder = 1; return m; };
 const glowTex = tex(canvas(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }));
 export const glow = (color, s) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.scale.setScalar(s); return m; };
@@ -149,7 +149,7 @@ const bikeTyre = new THREE.TorusGeometry(.262, .036, 8, 30).rotateY(Math.PI / 2)
 const mPaint = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .32, metalness: .25, clearcoat: 1, clearcoatRoughness: .1 }), mPlas = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 }), mMetal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .85 });
 const mHead = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0cc, emissiveIntensity: 1.4 }), mTail = new THREE.MeshStandardMaterial({ color: 0xa01010, emissive: 0xff1a0a, emissiveIntensity: .8 });
 const boxTex = {}; const cargoTex = (a, bg, ink = '#fff') => boxTex[a + bg] ||= tex(canvas(256, 256, (c, w) => { c.fillStyle = bg; c.fillRect(0, 0, w, w); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 5; c.strokeRect(14, 14, 228, 228); c.fillStyle = ink; c.textAlign = 'center'; c.font = '800 58px Arial'; a.split(' ').forEach((t, i) => c.fillText(t, 128, 118 + i * 62)); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(20, 40, 216, 8); }));
-export function makeBike({ color = '#23282c', cargo = null, cargoColor = '#1f7a4d', ink } = {}) {
+export function makeBike({ color = '#23282c', cargo = null, cargoColor = '#1f7a4d', ink, parts = false } = {}) {
   const g = new THREE.Group(), b = new Bag(), dk = 0x141618, gy = 0x8d9499;
   // thân nhựa sơn: đuôi, ốp giữa, yếm trước, đầu đèn, chắn bùn
   b.add('p', side([[-.86, .735], [-.78, .80], [-.45, .755], [-.12, .69], [.02, .58], [.06, .46], [-.06, .44], [-.22, .52], [-.5, .60], [-.74, .67]], .25, .045), color);
@@ -173,12 +173,18 @@ export function makeBike({ color = '#23282c', cargo = null, cargoColor = '#1f7a4
   b.tube('m', [[-.08, .25, .16], [-.13, .22, .0], [-.15, .26, -.3], [-.155, .33, -.45]], .018, 0xb4babf, 8); b.add('m', put(new THREE.CylinderGeometry(.045, .038, .42, 14), -.16, .375, -.62, 1.36, 0, 0), 0xc3c9ce); b.box('k', .02, .045, .26, -.21, .4, -.6, dk);
   b.add('k', side([[-.8, .69], [-.93, .52], [-.95, .42], [-.92, .42], [-.88, .52], [-.76, .66]], .13, .006), dk); b.box('w', .17, .13, .008, 0, .60, -.905, 0xf0f0ee); b.tube('m', [[.1, .80, -.6], [.1, .84, -.86], [-.1, .84, -.86], [-.1, .80, -.6]], .013, 0xaab0b5, 6, 14);
   for (const k of ['p', 'k']) b.m[k] = b.m[k].map(x => { const y = toCreasedNormals(x, .75); return y; });
-  const cg = new THREE.Group(); b.build({ p: mPaint, k: mPlas, m: mMetal, o: mPlas, w: mPlas }, cg); g.add(cg);
+  const cg = new THREE.Group(); if (parts) return b; b.build({ p: mPaint, k: mPlas, m: mMetal, o: mPlas, w: mPlas }, cg); g.add(cg);
   const hd = new THREE.Mesh(put(new THREE.SphereGeometry(1, 16, 10), 0, .955, .512, .12, 0, 0, .088, .052, .035), mHead), td = new THREE.Mesh(put(new THREE.BoxGeometry(.15, .05, .03), 0, .745, -.875), mTail); g.add(hd, td);
   const wheels = [.62, -.61].map(z => { const w = new THREE.Group(); w.add(new THREE.Mesh(bikeTyre, mTyre), new THREE.Mesh(bikeSpoke, mSpoke)); w.position.set(0, .298, z); g.add(w); return w; });
   if (cargo) { const m = new THREE.MeshStandardMaterial({ map: cargoTex(cargo, cargoColor, ink), roughness: .75 }), x = new THREE.Mesh(new THREE.BoxGeometry(.44, .42, .42), m); x.position.set(0, 1.07, -.72); g.add(x); g.userData.box = x; }
   g.add(shadow(.85, 2.3)); const h = glow(0xfff0cc, .6), t = glow(0xff2a18, .4); h.position.set(0, .955, .56); t.position.set(0, .745, -.92); g.add(h, t);
   g.userData = { ...g.userData, type: 'bike', hw: .36, hl: .95, wheels, head: [h], tail: [t], r: .298 }; return g;
+}
+// Xe máy dựng dọc vỉa hè: một lần vẽ cho mỗi vật liệu (InstancedMesh), hình giản lược
+let pk = null; export function parkBikes(list, group) { // list: [x, y, z, xoay, màu]
+  if (!list.length) return; if (!pk) { const b = makeBike({ color: '#ffffff', parts: true }), low = g => { const m = mergeVertices(g, 1e-3); return cluster(m, .02); }, G = k => mergeGeometries(b.m[k].map(x => x.index ? x.toNonIndexed() : x)); const wh = mergeGeometries([.62, -.61].flatMap(z => [bikeTyre.clone().translate(0, .298, z)])), sp = mergeGeometries([.62, -.61].map(z => bikeSpoke.clone().translate(0, .298, z))); pk = [[low(G('p')), new THREE.MeshPhysicalMaterial({ roughness: .3, metalness: .25, clearcoat: 1, clearcoatRoughness: .1 }), 1], [low(G('k')), new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: .75 })], [low(G('m')), new THREE.MeshStandardMaterial({ color: 0x9aa0a5, roughness: .3, metalness: .85 })], [wh, mTyre], [sp, mSpoke]]; }
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
+  for (const [g, m, tinted] of pk) { const I = new THREE.InstancedMesh(g, m, list.length); list.forEach(([x, y, z, a, col], i) => { M.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, a, -.13)), one); I.setMatrixAt(i, M); if (tinted) I.setColorAt(i, c.set(col)); }); I.computeBoundingSphere(); I.castShadow = I.receiveShadow = true; group.add(I); }
 }
 // Nướng tư thế ngồi lái thành hình tĩnh (không cần xương lúc chạy) + bản giản lược cho xe ở xa
 function cluster(g, s) {
@@ -201,6 +207,7 @@ export function addRider(bike, i, { helmet = 0x202327, pose = 'ride', lod = true
   bakeRider(i, pose).then(({ parts, head, hq }) => {
     for (const p of parts) if (lod) { const L = new THREE.LOD(); L.addLevel(new THREE.Mesh(p.near, p.mat), 0); L.addLevel(new THREE.Mesh(p.mid, p.mat), 9); L.addLevel(new THREE.Mesh(p.far, p.mat), 30); g.add(L); } else g.add(new THREE.Mesh(p.near, p.mat));
     if (helmet != null) { const h = new THREE.Mesh(helmetGeo(helmet), mPaint), o = new THREE.Group(); h.position.set(0, .125, .012); o.position.copy(head); o.quaternion.copy(hq); o.add(h); g.add(o); }
+    g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   }).catch(e => console.warn('Không tải được người lái', e)); return g;
 }
 export function setDusk(k) { for (const m of lampMats) m.emissiveIntensity = .9 + k * 1.6; mHead.emissiveIntensity = 1.4 + k * 2; mTail.emissiveIntensity = .8 + k * 1.6; }
