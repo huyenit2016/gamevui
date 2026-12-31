@@ -19,6 +19,8 @@ Những việc đã thống nhất là **để lại làm sau**. Đánh dấu `[
 - [ ] Điền thông tin liên hệ quảng cáo trong `js/ads-config.js` (`contact`) và tên chủ sở hữu trong `LICENSE`.
 
 ## Tính năng
+- [x] Xe Ôm Sài Gòn 3D: 4 nhân vật, 4 hãng hư cấu, chở khách/đồ ăn/giao hàng, chi phí mỗi ngày, ước mơ.
+- [ ] Xe Ôm Sài Gòn: thử điện thoại/GPU thật, thêm khu phố khác và rẽ ngã tư, sự kiện (kẹt xe, bom hàng), cân bằng nhiều ngày.
 - [x] The Haunted House bản 2: hồn ma là người thật, cảnh hù doạ khi bị bắt, 3 độ khó, sáng hơn.
 - [ ] The Haunted House: thử trên điện thoại/GPU thật, nghe lại tiếng hét, cân bằng 3 độ khó.
 - [ ] Lớp học 1-1: mã phòng dài hơn 4 số hoặc thêm mật khẩu phòng.
