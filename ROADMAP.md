@@ -22,6 +22,7 @@ Những việc đã thống nhất là **để lại làm sau**. Đánh dấu `[
 - [x] Xe Ôm Sài Gòn 3D: 4 nhân vật, 4 hãng hư cấu, chở khách/đồ ăn/giao hàng, chi phí mỗi ngày, ước mơ.
 - [x] Xe Ôm Sài Gòn bản 2: rẽ vào hẻm, kẹt xe, khách bom hàng, hình ảnh dựng bằng Blender.
 - [x] Xe Ôm Sài Gòn bản 3: rẽ ngã tư, đường Hoa Sen + Bờ Kè, 4 hẻm, bản đồ nhỏ, giao diện gọn.
+- [x] Xe Ôm Sài Gòn: trang trí theo lễ hội và 4 mùa theo ngày thật, báo cuốc trong điện thoại.
 - [ ] Xe Ôm Sài Gòn: thử điện thoại/GPU thật, cân bằng nhiều ngày, đèn đỏ cho đường nhánh.
 - [x] Vân Ẩn Tu Tiên 3D: năm cảnh giới, luyện đan, ngự kiếm, giao chiến, bí cảnh, rèn pháp bảo, thiên kiếp.
 - [ ] Vân Ẩn Tu Tiên: thử điện thoại/GPU thật, nghe lại âm thanh, cân bằng nhiều ngày, thêm model yêu thú riêng, thêm bí cảnh.

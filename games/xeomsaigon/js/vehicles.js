@@ -148,7 +148,7 @@ const mSpoke = new THREE.MeshStandardMaterial({ map: spokeTex, alphaTest: .3, si
 const bikeTyre = new THREE.TorusGeometry(.262, .036, 8, 30).rotateY(Math.PI / 2), bikeSpoke = new THREE.CircleGeometry(.243, 30).rotateY(Math.PI / 2);
 const mPaint = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .32, metalness: .25, clearcoat: 1, clearcoatRoughness: .1 }), mPlas = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 }), mMetal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .28, metalness: .85 });
 const mHead = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0cc, emissiveIntensity: 1.4 }), mTail = new THREE.MeshStandardMaterial({ color: 0xa01010, emissive: 0xff1a0a, emissiveIntensity: .8 });
-const boxTex = {}; const cargoTex = (a, bg, ink = '#fff') => boxTex[a + bg] ||= tex(canvas(256, 256, (c, w) => { c.fillStyle = bg; c.fillRect(0, 0, w, w); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 5; c.strokeRect(14, 14, 228, 228); c.fillStyle = ink; c.textAlign = 'center'; c.font = '800 58px Arial'; a.split(' ').forEach((t, i) => c.fillText(t, 128, 118 + i * 62)); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(20, 40, 216, 8); }));
+const boxTex = {}; const cargoTex = (a, bg, ink = '#fff') => boxTex[a + bg] ||= tex(canvas(256, 256, (c, w) => { c.fillStyle = bg; c.fillRect(0, 0, w, w); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 5; c.strokeRect(14, 14, 228, 228); c.fillStyle = ink; c.textAlign = 'center'; c.font = '800 58px Arial'; { const W = a.split(' '); W.forEach((t, i) => { let f = 58; do { c.font = `800 ${f}px Arial`; f -= 2; } while (c.measureText(t).width > 200); c.fillText(t, 128, (W.length > 1 ? 118 : 152) + i * 62); }); } c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(20, 40, 216, 8); }));
 export function makeBike({ color = '#23282c', cargo = null, cargoColor = '#1f7a4d', ink, parts = false } = {}) {
   const g = new THREE.Group(), b = new Bag(), dk = 0x141618, gy = 0x8d9499;
   // thân nhựa sơn: đuôi, ốp giữa, yếm trước, đầu đèn, chắn bùn
@@ -202,11 +202,14 @@ export function bakeRider(i, pose = 'ride') {
   });
 }
 const helmetGeo = c => { const b = new Bag(); b.add('p', new THREE.SphereGeometry(.137, 22, 12, 0, 6.3, 0, 1.72).scale(.95, 1.02, 1.12), c); b.add('p', put(new THREE.TorusGeometry(.134, .009, 6, 24).rotateX(Math.PI / 2), 0, -.02, 0, 0, 0, 0, .95, 1, 1.12), 0x111111); b.add('p', put(new THREE.CylinderGeometry(.137, .15, .012, 20, 1, false, -1, 2), 0, .0, .045, .16, 0, 0), 0x14181b); return mergeGeometries(b.m.p); };
+const hats = []; let hatOn = ''; // nón Noel đội lên nón bảo hiểm
+const santa = () => { const b = new Bag(); b.add('p', put(new THREE.TorusGeometry(.125, .035, 8, 20).rotateX(Math.PI / 2), 0, .055, 0, 0, 0, 0, .95, 1, 1.1), 0xf4f1ea); b.add('p', put(new THREE.ConeGeometry(.125, .27, 16), 0, .19, -.025, -.3, 0, 0), 0xc4161f); b.add('p', new THREE.SphereGeometry(.045, 10, 8).translate(0, .315, -.075), 0xf8f6f0); return mergeGeometries(b.m.p); }; let sg = null;
+export function setHat(id) { hatOn = id; hats.forEach(h => h.visible = id === 'noel'); }
 export function addRider(bike, i, { helmet = 0x202327, pose = 'ride', lod = true } = {}) {
   const g = new THREE.Group(); bike.add(g); (bike.userData.riders ||= []).push(g);
   bakeRider(i, pose).then(({ parts, head, hq }) => {
     for (const p of parts) if (lod) { const L = new THREE.LOD(); L.addLevel(new THREE.Mesh(p.near, p.mat), 0); L.addLevel(new THREE.Mesh(p.mid, p.mat), 9); L.addLevel(new THREE.Mesh(p.far, p.mat), 30); g.add(L); } else g.add(new THREE.Mesh(p.near, p.mat));
-    if (helmet != null) { const h = new THREE.Mesh(helmetGeo(helmet), mPaint), o = new THREE.Group(); h.position.set(0, .125, .012); o.position.copy(head); o.quaternion.copy(hq); o.add(h); g.add(o); }
+    if (helmet != null) { const h = new THREE.Mesh(helmetGeo(helmet), mPaint), o = new THREE.Group(); h.position.set(0, .125, .012); o.position.copy(head); o.quaternion.copy(hq); o.add(h); const s = new THREE.Mesh(sg ||= santa(), mPlas); s.position.copy(h.position); s.visible = hatOn === 'noel'; hats.push(s); o.add(s); g.add(o); }
     g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   }).catch(e => console.warn('Không tải được người lái', e)); return g;
 }

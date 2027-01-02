@@ -5,12 +5,12 @@ export const WHO = [
   { n: 'Linh', age: 25, story: 'Ban ngày phụ tiệm bánh, tối chạy xe góp vốn.', perk: 'Dễ mến: tiền boa thêm 35%', goal: 'Mở xe bánh mì của mình', need: 3000, live: [['Tiền trọ', 60], ['Góp vốn mua lò nướng', 35]], cash: 200, tip: 1.35, msg: ['Chị chủ tiệm: Mai có mẻ bánh mới, qua phụ chị nha.', 'Ba: Bữa nào rảnh về nhà ăn cơm nghe con gái.', 'Bạn thân: Xe bánh mì cũ người ta để lại rẻ lắm nè!'] },
   { n: 'Thảo', age: 28, story: 'Ở quê lên thành phố, tháng nào cũng gửi tiền về.', perk: 'Chạy êm: xe hư chậm hơn 35%', goal: 'Mua xe máy cho ba', need: 2900, live: [['Tiền trọ', 55], ['Gửi về quê', 45]], cash: 180, wear: .65, msg: ['Ba: Lúa năm nay trúng, con đừng lo.', 'Em trai: Chị Hai ơi em đậu đại học rồi!', 'Ba: Đi đường nhớ đội nón bảo hiểm cẩn thận.'] },
 ];
-// Bốn hãng đều là tên tự đặt
+// Tên hãng do chủ dự án chọn (chỉ chữ + màu, không dùng logo). Giữ nguyên thứ tự vì bản lưu ghi theo số
 export const BRAND = [
-  { id: 'laxanh', n: 'LÁ XANH', c: '#0b8a7f', ink: '#fff', d: 'Xe điện chở khách', cut: .27, mix: { ride: .8, parcel: .2 }, ev: true, fare: 1.05, wait: 5, note: 'Sạc rẻ hơn đổ xăng một nửa. Chiết khấu 27%.' },
-  { id: 'veo', n: 'VÈO', c: '#4a3cc4', ink: '#fff', d: 'Khách, đồ ăn, giao hàng đủ cả', cut: .25, mix: { ride: .4, food: .4, parcel: .2 }, fare: 1, wait: 3, note: 'Nổ cuốc liên tục. Chiết khấu 25%.' },
-  { id: 'nang', n: 'NẮNG', c: '#f2bd18', ink: '#231a02', d: 'Chở khách và giao hàng', cut: .18, mix: { ride: .65, parcel: .35 }, fare: 1, wait: 7, note: 'Chiết khấu thấp nhất, 18%. Cuốc thưa hơn.' },
-  { id: 'comcam', n: 'CƠM CAM', c: '#ec5a24', ink: '#fff', d: 'Chuyên giao đồ ăn', cut: .23, mix: { food: 1 }, fare: .95, wait: 4, tip: 1.4, note: 'Khách hay boa, nhưng phải chờ quán. Chiết khấu 23%.' },
+  { id: 'laxanh', n: 'GreenSM', c: '#0aa5a0', ink: '#fff', d: 'Xe điện chở khách', cut: .27, mix: { ride: .8, parcel: .2 }, ev: true, fare: 1.05, wait: 5, note: 'Sạc rẻ hơn đổ xăng một nửa. Chiết khấu 27%.' },
+  { id: 'veo', n: 'Grap', c: '#0a8f45', ink: '#fff', d: 'Khách, đồ ăn, giao hàng đủ cả', cut: .25, mix: { ride: .4, food: .4, parcel: .2 }, fare: 1, wait: 3, note: 'Nổ cuốc liên tục. Chiết khấu 25%.' },
+  { id: 'nang', n: 'Be', c: '#f2bd18', ink: '#231a02', d: 'Chở khách và giao hàng', cut: .18, mix: { ride: .65, parcel: .35 }, fare: 1, wait: 7, note: 'Chiết khấu thấp nhất, 18%. Cuốc thưa hơn.' },
+  { id: 'comcam', n: 'Shoppe food', c: '#ec5a24', ink: '#fff', d: 'Chuyên giao đồ ăn', cut: .23, mix: { food: 1 }, fare: .95, wait: 4, tip: 1.4, note: 'Khách hay boa, nhưng phải chờ quán. Chiết khấu 23%.' },
 ];
 export const UP = [
   { id: 'box', n: 'Thùng giữ nhiệt', p: 180, d: 'Đồ ăn nóng lâu, boa thêm 30%' }, { id: 'seat', n: 'Yên êm', p: 160, d: 'Khách ngồi thoải mái, dễ được 5 sao' },
