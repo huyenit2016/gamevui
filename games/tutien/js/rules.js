@@ -32,7 +32,7 @@ export function drawTali(s) { if (s.mat.silk < 1 || s.stone < 4) return false; s
 const T5 = (a, s) => a[s.rank] * (1 + .07 * (s.lv - 1) * (s.rank ? 1.6 : 1));
 export const maxHp = s => Math.round(T5([100, 210, 400, 720, 1250], s) * (1 + .2 * s.gear.armor)), maxMp = s => Math.round(T5([80, 120, 170, 240, 330], s) * (1 + .2 * s.gear.bell)), atk = s => T5([9, 24, 50, 96, 175], s) * (1 + .3 * s.gear.sword);
 export const FOE = { // yêu thú và tà tu, mạnh dần theo cảnh giới người chơi
-  hon: { n: 'U hồn', hp: .7, dm: .7, v: 3.4, far: 0 }, ho: { n: 'Hồ yêu hóa hình', hp: 1, dm: .85, v: 3.1, far: 11 }, ta: { n: 'Tà tu đội nón', hp: 1.5, dm: 1.15, v: 2.7, far: 0 }, moc: { n: 'Mộc yêu lão quái', hp: 2.3, dm: 1.4, v: 2, far: 0 }, ma: { n: 'Huyết Ma Chân Nhân', hp: 11, dm: 1.7, v: 2.9, far: 13, boss: true },
+  hon: { n: 'U hồn', hp: .9, dm: .7, v: 3.4, far: 0 }, ho: { n: 'Hồ yêu hóa hình', hp: 1.4, dm: .85, v: 3.1, far: 11 }, ta: { n: 'Tà tu đội nón', hp: 2.1, dm: 1.15, v: 2.7, far: 0 }, moc: { n: 'Mộc yêu lão quái', hp: 3.2, dm: 1.4, v: 2, far: 0 }, ma: { n: 'Huyết Ma Chân Nhân', hp: 15, dm: 1.7, v: 2.9, far: 13, boss: true },
 };
 export const foeStat = (k, rank) => ({ hp: Math.round([30, 92, 215, 440, 820][rank] * FOE[k].hp), dm: Math.round([8, 16, 30, 54, 92][rank] * FOE[k].dm) });
 export function loot(s, k, r) { const b = FOE[k].boss, o = { stone: Math.round((b ? 30 : 3 + r() * 4) * (1 + s.rank)), core: b ? 3 + s.rank : r() < .5 ? 1 : 0, ore: b ? 4 : r() < .45 ? 1 : 0, silk: b ? 4 : r() < .4 ? 1 : 0, xp: Math.round((b ? 40 : 5) * (1 + s.rank)) }; s.stone += o.stone; for (const m in MAT) s.mat[m] += o[m]; for (const m of s.m) if (m.t === 'hunt' && !m.ok) m.p = Math.min(m.n, (m.p || 0) + 1); o.up = gain(s, o.xp); return o; }

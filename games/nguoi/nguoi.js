@@ -47,7 +47,7 @@ export function makePerson(i, ready) {
       if (!rig) return; t += dt;
       const w = Math.min(1, speed / 1.5);
       const key = pose === 'dance' ? (Math.floor(t * 2) % 2 ? 'dance2' : 'dance1') : pose;
-      mix(cur, POSES[key] || STAND, 1 - Math.exp(-dt * 9), cur); mix(cur, cur, 0, tmp);
+      mix(cur, POSES[key] || STAND, 1 - Math.exp(-dt * (api.rate || 9)), cur); mix(cur, cur, 0, tmp);
       if (w > .02) {
         ph += dt * Math.min(11, 3.2 + speed * 1.6);
         const s = Math.sin(ph), c = Math.cos(ph), stride = Math.min(.42, .16 + speed * .06) * w;
