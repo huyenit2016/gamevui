@@ -22,6 +22,7 @@ Những việc đã thống nhất là **để lại làm sau**. Đánh dấu `[
 - [x] Xe Ôm Sài Gòn 3D: 4 nhân vật, 4 hãng hư cấu, chở khách/đồ ăn/giao hàng, chi phí mỗi ngày, ước mơ.
 - [x] Xe Ôm Sài Gòn bản 2: rẽ vào hẻm, kẹt xe, khách bom hàng, hình ảnh dựng bằng Blender.
 - [x] Xe Ôm Sài Gòn bản 3: rẽ ngã tư, đường Hoa Sen + Bờ Kè, 4 hẻm, bản đồ nhỏ, giao diện gọn.
+- [x] Xe Ôm Sài Gòn: trang trí theo lễ hội và 4 mùa theo ngày thật, báo cuốc trong điện thoại.
 - [ ] Xe Ôm Sài Gòn: thử điện thoại/GPU thật, cân bằng nhiều ngày, đèn đỏ cho đường nhánh.
 - [x] The Haunted House bản 2: hồn ma là người thật, cảnh hù doạ khi bị bắt, 3 độ khó, sáng hơn.
 - [ ] The Haunted House: thử trên điện thoại/GPU thật, nghe lại tiếng hét, cân bằng 3 độ khó.
