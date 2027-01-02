@@ -105,7 +105,7 @@ def cached(i):
     if not os.path.exists(c) or os.path.getmtime(c) < os.path.getmtime(__file__): ro, ps = build(i); bpy.data.libraries.write(c, {ro, *ps}); return ro, ps
     with bpy.data.libraries.load(c) as (a, b): b.objects = [n for n in a.objects if n.split('.')[0] in ('rig', 'body', 'shoes')]
     [bpy.context.collection.objects.link(o) for o in b.objects]; return next(o for o in b.objects if o.type == 'ARMATURE'), [o for o in b.objects if o.type == 'MESH']
-def squeeze(path):
+def squeeze(path, game='Cau Long 3D'):
     """nén đỉnh GLB (KHR_mesh_quantization): pháp tuyến/trọng số 8 bit, uv 16 bit"""
     import json, struct
     d = open(path, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; J = json.loads(d[20:20 + n]); bn = d[28 + n:]; BV, AC = J['bufferViews'], J['accessors']; out = bytearray(); nv = []; CT = {5126: np.float32, 5123: np.uint16, 5121: np.uint8, 5125: np.uint32}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
@@ -127,7 +127,7 @@ def squeeze(path):
         if i not in done: a['bufferView'] = put(rd(a).tobytes()); a.pop('byteOffset', 0)
     for im in J.get('images', []): b = BV[im['bufferView']]; o = b.get('byteOffset', 0); im['bufferView'] = put(bn[o:o + b['byteLength']])
     J['bufferViews'] = nv; J['buffers'] = [{'byteLength': len(out)}]; J['extensionsUsed'] = sorted(set(J.get('extensionsUsed', [])) | {'KHR_mesh_quantization'}); J['extensionsRequired'] = sorted(set(J.get('extensionsRequired', [])) | {'KHR_mesh_quantization'})
-    J['asset']['copyright'] = 'Model goc (c) 3DLabTools, 3DLabTools Original Content License; ban da gan xuong rieng cho game Cau Long 3D, khong duoc tach ra phat tan'
+    J['asset']['copyright'] = f'Model goc (c) 3DLabTools, 3DLabTools Original Content License; ban da gan xuong rieng cho game {game}, khong duoc tach ra phat tan'
     while len(out) % 4: out.append(0)
     js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(out)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(out), 0x4E4942) + bytes(out)); print('NÉN', os.path.basename(path), os.path.getsize(path) // 1024, 'KB')
 if __name__ == '__main__':

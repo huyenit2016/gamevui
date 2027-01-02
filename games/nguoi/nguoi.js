@@ -30,8 +30,9 @@ export const POSES = {
 };
 
 const gltf = new GLTFLoader(), cache = [];
-export const loadPerson = i => cache[i] || (cache[i] = gltf.loadAsync(new URL(`../caulong3d/assets/p${i}.glb`, import.meta.url).href).then(g => {
-  g.scene.traverse(o => { if (o.isMesh) { const t = o.material; o.material = new THREE.MeshLambertMaterial({ map: t.map, color: new THREE.Color(1.15, 1.15, 1.15) }); o.castShadow = true; o.frustumCulled = false; } });
+// i = 0..3, hoặc đường dẫn một GLB khác cùng bộ tên xương (giữ nguyên vật liệu)
+export const loadPerson = i => cache[i] || (cache[i] = gltf.loadAsync(typeof i === 'string' ? i : new URL(`../caulong3d/assets/p${i}.glb`, import.meta.url).href).then(g => {
+  g.scene.traverse(o => { if (o.isMesh) { const t = o.material; if (typeof i !== 'string') o.material = new THREE.MeshLambertMaterial({ map: t.map, color: new THREE.Color(1.15, 1.15, 1.15) }); o.castShadow = true; o.frustumCulled = false; } });
   return g.scene;
 }).catch(e => { delete cache[i]; throw e; }));
 

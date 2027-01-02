@@ -23,6 +23,8 @@ Những việc đã thống nhất là **để lại làm sau**. Đánh dấu `[
 - [x] Xe Ôm Sài Gòn bản 2: rẽ vào hẻm, kẹt xe, khách bom hàng, hình ảnh dựng bằng Blender.
 - [x] Xe Ôm Sài Gòn bản 3: rẽ ngã tư, đường Hoa Sen + Bờ Kè, 4 hẻm, bản đồ nhỏ, giao diện gọn.
 - [ ] Xe Ôm Sài Gòn: thử điện thoại/GPU thật, cân bằng nhiều ngày, đèn đỏ cho đường nhánh.
+- [x] Vân Ẩn Tu Tiên 3D: năm cảnh giới, luyện đan, ngự kiếm, giao chiến, bí cảnh, rèn pháp bảo, thiên kiếp.
+- [ ] Vân Ẩn Tu Tiên: thử điện thoại/GPU thật, nghe lại âm thanh, cân bằng nhiều ngày, thêm model yêu thú riêng, thêm bí cảnh.
 - [x] The Haunted House bản 2: hồn ma là người thật, cảnh hù doạ khi bị bắt, 3 độ khó, sáng hơn.
 - [ ] The Haunted House: thử trên điện thoại/GPU thật, nghe lại tiếng hét, cân bằng 3 độ khó.
 - [ ] Lớp học 1-1: mã phòng dài hơn 4 số hoặc thêm mật khẩu phòng.
